@@ -14,7 +14,10 @@ Download angeboten (Name mit „-bereinigt“, einzeln oder „Alle als ZIP“).
 1. **Leer:** Dateien auf die Fläche ziehen oder „Dateien auswählen“ (mehrere möglich).
 2. **Befund:** Je Datei eine Karte mit Status. Orange heißt „N Angaben gefunden“, grün „Keine
    Metadaten gefunden“, grau „Format nicht unterstützt“. Aufgeklappt sind die Fundstellen nach
-   Bedeutung gruppiert: Personen, Organisation, Ort, Zeit und Gerät, Weitere. Jede Zeile hat einen
+   Bedeutung gruppiert: Personen, Organisation, Ort, Zeit und Gerät, Weitere eingebettete Angaben.
+   Ein Aufnahmeort wird genau einmal gemeldet (hervorgehoben, sobald eine Ortsquelle behalten wird).
+   Seriennummern sind gelb markiert. Sammelposten nennen ihre Werte („1/120 s · f/1,8 · ISO 100 …“,
+   ab 7 Werten „+ N weitere“ zum Aufklappen). Jede Zeile hat einen
    Umschalter **Entfernen** (vorausgewählt) · **Behalten** · **Ändern**. „Ändern“ gibt es nur bei
    Textfeldern, nie bei Ort, Zeit, Gerät oder Software. Ein geänderter Wert lässt sich mit „Für alle
    Dateien übernehmen“ auf alle Dateien anwenden, die das Feld haben oder haben können. Ab 4 Dateien
@@ -54,7 +57,7 @@ Die Oberfläche weist darauf hin: **Sichtbarer Inhalt (z. B. Namen im Text) blei
 - **JPEG MakerNote:** Beim Behalten wird sie unverändert übernommen. Hersteller mit absoluten Offsets
   in der MakerNote können nach dem EXIF-Neuaufbau falsche Verweise darin haben. Das Bild selbst ist
   davon nicht betroffen.
-- **XMP und IPTC** werden als Ganzes entfernt oder behalten, nicht feldweise. Wer Urheber/Copyright
+- **XMP und IPTC** lassen sich nur gemeinsam entfernen oder behalten, nicht feldweise. Wer Urheber/Copyright
   ändert und XMP behält, behält dort den alten Wert. Die Zusammenfassung zeigt „Behalten: …“.
 - **PDF:** Kommentare (samt Autorennamen) und Formularfelder bleiben; eingebettete Dateien, Lesezeichen
   und Ebenen werden nicht untersucht. pdf-lib (1.17.1) wird seit 2021 nicht mehr weiterentwickelt.
@@ -100,6 +103,8 @@ npm test           # baut und führt alle Tests aus
   GPS und Ausrichtung, PDF mit früherem Speichervorgang). Geprüft wird mit eigenen, vom Programmcode
   unabhängigen Lesern: Entfernte Werte kommen in **keinem Byte** vor (ZIP entpackt, PDF-Streams
   entpackt, UTF-8/Latin-1/UTF-16/Hex). Behalten und Ändern, Bilddaten byte-gleich, Ausrichtung.
+  Optional prüft `npm test` auch echte, vorher anonymisierte Fotos aus `tests/echt/` (nicht
+  eingecheckt, steht in `.gitignore`).
 - **Oberfläche (Edge headless):** über `tests/vercel-server.mjs` mit den Headern aus `vercel.json`.
   Ganzer Ablauf mit Klicks, „Für alle Dateien übernehmen“, Downloads und ZIP, deren Bytes geprüft
   werden; keine CSP-Verstöße, keine externen Anfragen, keine Konsolenfehler; Kontrast, Zielgrößen

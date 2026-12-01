@@ -73,17 +73,17 @@
 
     <footer class="fuss">
       <div class="fuss__innen">
-        <p class="fuss__text">Verarbeitung lokal im Browser – keine Übertragung, kein Tracking.</p>
+        <div class="fuss__links">
+          <p class="fuss__text">{{icon:schloss}}<span>Verarbeitung lokal im Browser – keine Übertragung, kein Tracking.</span></p>
+          <details class="lizenzen" id="lizenzen">
+            <summary>Lizenzen</summary>
+            {{lizenzen}}
+          </details>
+        </div>
         <nav class="fuss__nav" aria-label="Rechtliches">
           <a href="https://www.dusberger.com/impressum/" target="_blank" rel="noopener">Impressum</a>
           <a href="https://www.dusberger.com/datenschutz/" target="_blank" rel="noopener">Datenschutz</a>
         </nav>
-      </div>
-      <div class="fuss__innen">
-        <details class="lizenzen" id="lizenzen">
-          <summary>Lizenzen der verwendeten Bibliotheken und Schriften</summary>
-          {{lizenzen}}
-        </details>
       </div>
     </footer>
     <div class="sr-only" id="ansage" aria-live="polite"></div>

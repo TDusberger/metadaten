@@ -131,8 +131,22 @@ export async function ausfuehren() {
         (await page.textContent(".lokal")).trim() === "Ihre Dateien verlassen den Rechner nicht.");
     g.pruefe("Dateiauswahl erlaubt mehrere Dateien; Aktionsleiste im leeren Zustand verborgen", (await page.getAttribute("#dateiwahl", "multiple")) !== null && await page.locator("#aktionsleiste").isHidden());
     const fuss = (await page.textContent(".fuss")).replace(/\s+/g, " ");
-    const links = await page.$$eval(".fuss__nav a", (l) => l.map((a) => a.getAttribute("href")));
-    g.pruefe("Fußzeile: Hinweis lokal, Impressum/Datenschutz auf www.dusberger.com", fuss.includes("Verarbeitung lokal im Browser – keine Übertragung, kein Tracking.") && links.join() === "https://www.dusberger.com/impressum/,https://www.dusberger.com/datenschutz/");
+    const links = await page.$$eval(".fuss__nav a", (l) => l.map((a) => ({ href: a.getAttribute("href"), text: a.textContent.trim(), target: a.target, rel: a.rel })));
+    g.pruefe("Fußzeile: Schloss-Symbol + Hinweis lokal, darunter Link „Lizenzen“", (await page.textContent(".fuss__text")).trim() === "Verarbeitung lokal im Browser – keine Übertragung, kein Tracking." &&
+      (await page.locator(".fuss__text svg").count()) === 1 && (await page.textContent("#lizenzen > summary")).trim() === "Lizenzen" && fuss.includes("Lizenzen") && !fuss.includes("Lizenzen der verwendeten"));
+    g.pruefe("Fußzeile: „Impressum“ und „Datenschutz“ absolut auf www.dusberger.com, neuer Tab (noopener)",
+      links.map((l) => `${l.text}=${l.href}`).join() === "Impressum=https://www.dusberger.com/impressum/,Datenschutz=https://www.dusberger.com/datenschutz/" && links.every((l) => l.target === "_blank" && l.rel.includes("noopener")), JSON.stringify(links));
+    {
+      const band = await page.evaluate(() => {
+        const f = document.querySelector(".fuss"), r = f.getBoundingClientRect(), b = document.body.getBoundingClientRect();
+        return { hg: getComputedStyle(f).backgroundColor, breite: r.width, seite: document.documentElement.clientWidth, innen: document.querySelector(".fuss__innen").getBoundingClientRect().width, haupt: document.querySelector(".haupt").getBoundingClientRect().width };
+      });
+      g.pruefe("Fußzeile: dunkelblaues Band (#1F2A5C) über die volle Breite, Inhalt in Seitenbreite", band.hg === "rgb(31, 42, 92)" && Math.abs(band.breite - band.seite) < 1 && Math.abs(band.innen - band.haupt) < 1, JSON.stringify(band));
+      await page.locator("#lizenzen > summary").focus();
+      await page.keyboard.press("Tab");
+      const fokus = await page.evaluate(() => { const a = document.activeElement, s = getComputedStyle(a); const m = s.outlineColor.match(/\d+/g).map(Number); return { text: a.textContent.trim(), stil: s.outlineStyle, breite: parseFloat(s.outlineWidth), farbe: "#" + m.slice(0, 3).map((x) => x.toString(16).padStart(2, "0")).join("") }; });
+      g.pruefe("Fußzeile: Links mit sichtbarem Fokus (Rahmen ≥ 2 px, Kontrast zum Blau ≥ 3:1)", fokus.text === "Impressum" && fokus.stil !== "none" && fokus.breite >= 2 && kontrast(fokus.farbe, "#1f2a5c") >= 3, JSON.stringify(fokus));
+    }
     await page.click("#lizenzen > summary");
     const liz = await page.textContent("#lizenzen");
     g.pruefe("Lizenzen: fflate, pdf-lib (samt pako, standard-fonts, upng, tslib), Inter, Space Grotesk mit Lizenztext",
@@ -161,9 +175,43 @@ export async function ausfuehren() {
     g.abschnitt("Fundstellen nach Bedeutung, Umschalter");
     await aufklappen(page, "Urlaubsfoto.jpg");
     const gruppen = await karte(page, "Urlaubsfoto.jpg").locator(".gruppe__titel").allTextContents();
-    g.pruefe("Foto: Gruppen Personen, Ort, Zeit und Gerät, Weitere – verständliche Namen", gruppen.join() === "Personen,Ort,Zeit und Gerät,Weitere" && (await zeile(page, "Urlaubsfoto.jpg", "exif:kamera").textContent()).includes("Kamera"), gruppen.join());
-    const gps = zeile(page, "Urlaubsfoto.jpg", "exif:gps");
-    g.pruefe("GPS deutlich hervorgehoben: „Aufnahmeort ist in der Datei gespeichert“", (await gps.getAttribute("class")).includes("zeile--ort") && (await gps.textContent()).includes("Aufnahmeort ist in der Datei gespeichert"));
+    g.pruefe("Foto: Gruppen Personen, Ort, Zeit und Gerät, Weitere eingebettete Angaben – verständliche Namen", gruppen.join() === "Personen,Ort,Zeit und Gerät,Weitere eingebettete Angaben" && (await zeile(page, "Urlaubsfoto.jpg", "exif:kamera").textContent()).includes("Kamera"), gruppen.join());
+    {
+      const k = karte(page, "Urlaubsfoto.jpg");
+      const warnung = k.locator(".ort-warnung");
+      const ortGruppe = k.locator("section.gruppe", { has: page.locator(".gruppe__titel", { hasText: /^Ort$/ }) });
+      const weitere = k.locator("section.gruppe", { has: page.locator(".gruppe__titel", { hasText: "Weitere eingebettete Angaben" }) });
+      const text = (await k.textContent()).replace(/\s+/g, " ");
+      g.pruefe("GPS + XMP + IPTC mit Ortsangaben: genau EINE Ortswarnung „Aufnahmeort ist in der Datei gespeichert“, in der Gruppe „Ort“",
+        (await warnung.count()) === 1 && (await ortGruppe.locator(".ort-warnung").count()) === 1 && (text.match(/Aufnahmeort ist in der Datei gespeichert/g) ?? []).length === 1,
+        `${await warnung.count()} Warnungen, ${(text.match(/Aufnahmeort ist in der Datei gespeichert/g) ?? []).length}× Text`);
+      g.pruefe("Gruppe „Ort“: darunter nur die GPS-Zeile, ohne wiederholte Warnüberschrift",
+        (await ortGruppe.locator("li.zeile").evaluateAll((l) => l.map((x) => x.dataset.fund))).join() === "exif:gps" && !(await zeile(page, "Urlaubsfoto.jpg", "exif:gps").textContent()).includes("Aufnahmeort ist in der Datei gespeichert"));
+      const xmp = zeile(page, "Urlaubsfoto.jpg", "xmp"), iptc = zeile(page, "Urlaubsfoto.jpg", "iptc");
+      g.pruefe("XMP und IPTC als „Zusatzangaben (XMP)“ / „Zusatzangaben (IPTC)“ unter „Weitere eingebettete Angaben“, mit Inhaltsliste",
+        (await weitere.locator('li.zeile[data-fund="xmp"]').count()) === 1 && (await weitere.locator('li.zeile[data-fund="iptc"]').count()) === 1 &&
+          (await xmp.locator(".zeile__titel").textContent()) === "Zusatzangaben (XMP)" && (await iptc.locator(".zeile__titel").textContent()) === "Zusatzangaben (IPTC)" &&
+          (await xmp.locator(".zeile__wert").textContent()).includes("XMP-Ort Lummerland") && (await iptc.locator(".zeile__wert").textContent()).includes("IPTC-Stadt Kummerland"));
+      g.pruefe("XMP/IPTC-Zeile: kleines Ort-Symbol und „enthält Ortsangaben“",
+        (await xmp.locator(".ort-marke").textContent()) === "enthält Ortsangaben" && (await iptc.locator(".ort-marke").textContent()) === "enthält Ortsangaben" && (await xmp.locator(".ort-marke svg").count()) === 1);
+      g.pruefe("Text „Diese Angaben lassen sich nur gemeinsam entfernen oder behalten.“ (alter Text weg)",
+        (await xmp.locator(".zeile__hinweis").textContent()) === "Diese Angaben lassen sich nur gemeinsam entfernen oder behalten." &&
+          (await iptc.locator(".zeile__hinweis").textContent()) === "Diese Angaben lassen sich nur gemeinsam entfernen oder behalten." && !text.includes("als Ganzes"));
+      const zustand = async () => ({ ort: await warnung.getAttribute("data-ort"), aktiv: (await warnung.getAttribute("class")).includes("ort-warnung--aktiv"), text: (await warnung.textContent()).replace(/\s+/g, " ").trim(), n: await warnung.count() });
+      const z0 = await zustand();
+      g.pruefe("Alle Ortsquellen auf „Entfernen“: Warnung nicht hervorgehoben, „wird beim Bereinigen entfernt“", z0.ort === "entfernt" && !z0.aktiv && z0.text.endsWith("wird beim Bereinigen entfernt."), JSON.stringify(z0));
+      await waehlen(page, "Urlaubsfoto.jpg", "iptc", "behalten");
+      const z1 = await zustand();
+      g.pruefe("IPTC auf „Behalten“: Warnung hervorgehoben „wird behalten: Zusatzangaben (IPTC)“ – weiterhin genau eine",
+        z1.n === 1 && z1.aktiv && z1.text.includes("Aufnahmeort ist in der Datei gespeichert – wird behalten: Zusatzangaben (IPTC)."), JSON.stringify(z1));
+      await waehlen(page, "Urlaubsfoto.jpg", "exif:gps", "behalten");
+      await waehlen(page, "Urlaubsfoto.jpg", "iptc", "entfernen");
+      const z2 = await zustand();
+      g.pruefe("IPTC zurück auf „Entfernen“, GPS auf „Behalten“: Warnung bleibt („wird behalten: Aufnahmeort (GPS)“)", z2.n === 1 && z2.aktiv && z2.text.includes("wird behalten: Aufnahmeort (GPS)."), JSON.stringify(z2));
+      await waehlen(page, "Urlaubsfoto.jpg", "exif:gps", "entfernen");
+      const z3 = await zustand();
+      g.pruefe("Erst wenn ALLE Ortsquellen auf „Entfernen“ stehen, verschwindet die Hervorhebung", z3.n === 1 && !z3.aktiv && z3.ort === "entfernt", JSON.stringify(z3));
+    }
     const ohneAendern = ["exif:gps", "exif:aufnahme", "exif:geaendert", "exif:kamera", "exif:software", "xmp", "iptc"];
     const opts = await Promise.all(ohneAendern.map((f) => optionen(page, "Urlaubsfoto.jpg", f)));
     g.pruefe("GPS, Aufnahme-/Änderungsdatum, Kamera, Software: nur „Entfernen · Behalten“ (kein „Ändern“)", opts.every((o) => o.join() === "Entfernen,Behalten"), opts.map((o) => o.join("/")).join(" | "));
@@ -171,8 +219,37 @@ export async function ausfuehren() {
       (await optionen(page, "Urlaubsfoto.jpg", "exif:urheber")).join() === "Entfernen,Behalten,Ändern" && (await optionen(page, "Urlaubsfoto.jpg", "exif:copyright")).join() === "Entfernen,Behalten,Ändern" &&
         (await karte(page, "Urlaubsfoto.jpg").locator("label[for$='-aendern']").count()) === 2);
     const vorgaben = await karte(page, "Urlaubsfoto.jpg").locator(".umschalter input:checked").evaluateAll((l) => l.map((x) => x.value));
-    g.pruefe("Vorausgewählt ist überall „Entfernen“", vorgaben.length === 20 && vorgaben.every((v) => v === "entfernen"), `${vorgaben.length}`);
+    g.pruefe("Vorausgewählt ist überall „Entfernen“", vorgaben.length === 24 && vorgaben.every((v) => v === "entfernen"), `${vorgaben.length}`);
     g.pruefe("Ausrichtung wird nicht angezeigt", !/ausrichtung|orientation/i.test(await karte(page, "Urlaubsfoto.jpg").textContent()));
+    {
+      const k = karte(page, "Urlaubsfoto.jpg");
+      const inGruppe = async (titel) => k.locator("section.gruppe", { has: page.locator(".gruppe__titel", { hasText: new RegExp(`^${titel}$`) }) }).locator("li.zeile").evaluateAll((l) => l.map((x) => x.dataset.fund));
+      const personen = await inGruppe("Personen"), geraet = await inGruppe("Zeit und Gerät");
+      g.pruefe("Besitzername und Urheber einzeln unter „Personen“", personen.includes("exif:besitzer") && personen.includes("exif:urheber"), personen.join());
+      g.pruefe("Seriennummern, Objektiv, Bildkennung, Zeitzone, Computername einzeln unter „Zeit und Gerät“",
+        ["exif:seriennummer-kamera", "exif:seriennummer-objektiv", "exif:objektiv", "exif:bildkennung", "exif:zeitzone", "exif:computer"].every((id) => geraet.includes(id)), geraet.join());
+      const serie = zeile(page, "Urlaubsfoto.jpg", "exif:seriennummer-kamera");
+      g.pruefe("Seriennummern deutlich hervorgehoben: „Ordnet das Foto eindeutig einem Gerät zu.“",
+        (await serie.getAttribute("class")).includes("zeile--warnung") && (await serie.locator(".geraet-warnung").textContent()) === "Ordnet das Foto eindeutig einem Gerät zu." &&
+          (await zeile(page, "Urlaubsfoto.jpg", "exif:seriennummer-objektiv").locator(".geraet-warnung").count()) === 1 && (await k.locator(".geraet-warnung").count()) === 2);
+      g.pruefe("Zeitzone mit Hinweis „Lässt auf die Region schließen.“", (await zeile(page, "Urlaubsfoto.jpg", "exif:zeitzone").textContent()).includes("UTC+05:45") && (await zeile(page, "Urlaubsfoto.jpg", "exif:zeitzone").locator(".zeile__hinweis").textContent()) === "Lässt auf die Region schließen.");
+      const e = zeile(page, "Urlaubsfoto.jpg", "exif:einstellungen");
+      const mehr = e.locator("button.knopf-text");
+      g.pruefe("Aufnahmeeinstellungen: Werte statt Anzahl – „1/120 s · f/1,8 · ISO 100 · 4,3 mm · Blitz aus · Weißabgleich automatisch“, dann „+ 6 weitere“",
+        (await e.locator(".zeile__wert").textContent()) === "1/120 s · f/1,8 · ISO 100 · 4,3 mm · Blitz aus · Weißabgleich automatisch" && (await mehr.textContent()) === "+ 6 weitere" && (await mehr.getAttribute("aria-expanded")) === "false",
+        await e.textContent());
+      await mehr.click();
+      const dt = await e.locator(".angaben__liste dt").allTextContents(), dd = await e.locator(".angaben__liste dd").allTextContents();
+      const mehr2 = e.locator("button.knopf-text");
+      g.pruefe("„+ 6 weitere“ klappt alle 12 Angaben mit Klartextnamen auf (Belichtungszeit 1/120 s … EXIF-Version 2.32), Fokus bleibt auf dem Knopf",
+        dt.length === 12 && dt[0] === "Belichtungszeit" && dd[0] === "1/120 s" && dt.includes("Belichtungsmessung") && dd[dt.indexOf("EXIF-Version")] === "2.32" &&
+          (await mehr2.getAttribute("aria-expanded")) === "true" && (await mehr2.textContent()) === "Weniger anzeigen" && (await page.evaluate(() => document.activeElement?.classList.contains("knopf-text"))),
+        dt.map((x, i) => `${x}=${dd[i]}`).join(" | "));
+      await mehr2.click();
+      g.pruefe("„Weniger anzeigen“ klappt wieder zu", (await e.locator(".angaben__liste").count()) === 0 && (await e.locator("button.knopf-text").textContent()) === "+ 6 weitere");
+      const text = await k.textContent();
+      g.pruefe("Keine Zeile zeigt nur eine Anzahl („N Angaben“)", !/\d+ Angaben(?! gefunden)/.test(text.replace(/\d+ Angaben gefunden/, "")), (text.match(/\d+ Angaben/g) ?? []).join());
+    }
 
     await aufklappen(page, "Bericht.docx");
     const d = karte(page, "Bericht.docx");
@@ -180,7 +257,7 @@ export async function ausfuehren() {
     g.pruefe("Word: gelbes Feld mit 2 Kommentaren und Autoren, Schalter „Kommentare entfernen“ aus",
       inhalte.includes("2 Kommentare von Hugo Kommentator, Anna Zweitkommentar") && (await d.locator("input[role=switch]").isChecked()) === false && (await d.locator(".schalter").textContent()).trim() === "Kommentare entfernen");
     g.pruefe("Word: Warnung zu nachverfolgten Änderungen („In Word annehmen oder ablehnen, bevor Sie die Datei weitergeben“)", inhalte.includes("2 nachverfolgte Änderungen von Lisa Revisorin") && inhalte.includes("In Word annehmen oder ablehnen, bevor Sie die Datei weitergeben"));
-    g.pruefe("Word: Gruppen Personen, Organisation, Zeit und Gerät, Weitere", (await d.locator(".gruppe__titel").allTextContents()).join() === "Personen,Organisation,Zeit und Gerät,Weitere");
+    g.pruefe("Word: Gruppen Personen, Organisation, Zeit und Gerät, Weitere eingebettete Angaben – keine Ortswarnung", (await d.locator(".gruppe__titel").allTextContents()).join() === "Personen,Organisation,Zeit und Gerät,Weitere eingebettete Angaben" && (await d.locator(".ort-warnung").count()) === 0);
     g.pruefe("Word: „Ändern“ bei Autor, zuletzt bearbeitet von, Firma, Titel, Betreff, Stichwörter, Kommentar-Namen",
       (await Promise.all(["core:creator", "core:lastModifiedBy", "app:Company", "core:title", "core:subject", "core:keywords"].map((f) => optionen(page, "Bericht.docx", f)))).every((o) => o.join() === "Entfernen,Behalten,Ändern") &&
         (await optionen(page, "Bericht.docx", "ooxml:kommentarAutoren")).join() === "Ersetzen,Ändern");
@@ -231,7 +308,7 @@ export async function ausfuehren() {
     const zd = await zusText("Bericht.docx"), zx = await zusText("Tabelle.xlsx"), zj = await zusText("Urlaubsfoto.jpg"), zl = await zusText("Ohne-Metadaten.jpg");
     g.pruefe("Word: „Entfernt: 18 · Ersetzt: Namen … · Von Ihnen gesetzt: Autor „…““", zd === `Entfernt: 18 · Ersetzt: Namen in Kommentaren/Änderungen durch „Autor“ · Von Ihnen gesetzt: Autor „${NEU_AUTOR}“`, zd);
     g.pruefe("Excel: „… · Behalten: Firma“", zx.endsWith("· Behalten: Firma") && zx.includes(`Von Ihnen gesetzt: Autor „${NEU_AUTOR}“`), zx);
-    g.pruefe("Foto: „Von Ihnen gesetzt: Urheber (Fotograf) „…“ · Behalten: Kamera“", zj === `Entfernt: 18 · Von Ihnen gesetzt: Urheber (Fotograf) „${NEU_URHEBER}“ · Behalten: Kamera`, zj);
+    g.pruefe("Foto: „Von Ihnen gesetzt: Urheber (Fotograf) „…“ · Behalten: Kamera“", zj === `Entfernt: 22 · Von Ihnen gesetzt: Urheber (Fotograf) „${NEU_URHEBER}“ · Behalten: Kamera`, zj);
     g.pruefe("Foto ohne Metadaten: „Von Ihnen gesetzt: Urheber „…““", zl === `Entfernt: 0 · Von Ihnen gesetzt: Urheber „${NEU_URHEBER}“`, zl);
     g.pruefe("Karten grün, keine „bitte prüfen“-Meldungen", (await page.locator("li.karte.karte--ok").count()) === 8 && (await page.locator(".probleme").count()) === 0);
     g.pruefe("Hinweise im Ergebnis: Änderungen weiterhin in Word, PDF-Kommentare erhalten",
@@ -349,6 +426,22 @@ export async function ausfuehren() {
           g.pruefe(`${tag} ${zustand}: kein waagerechter Überlauf, Ziele ≥ 44 px, Kontrast Text ≥ 4,5:1 / Symbole ≥ 3:1 (schwächster Text ${min.toFixed(2)}:1, ${farben.length} Elemente)`,
             ueberlauf <= 0 && !klein.length && !schlecht.length, [ueberlauf > 0 ? `Überlauf ${ueberlauf}px` : "", ...klein, ...schlecht.slice(0, 6)].filter(Boolean).join(" | "));
           await pg.screenshot({ path: join(BILDER, `${zustand}-${tag}.png`), fullPage: false });
+          // Seitenende: Fußzeile vollständig sichtbar ÜBER der festen Leiste, kein Streifen darunter
+          await pg.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          await pg.waitForTimeout(50);
+          const ende = await pg.evaluate(() => {
+            const innen = document.querySelector(".fuss__innen").getBoundingClientRect(), fuss = document.querySelector(".fuss").getBoundingClientRect();
+            const leiste = document.querySelector("#aktionsleiste"), lr = leiste.getBoundingClientRect();
+            const sichtbar = !leiste.hidden && lr.height > 0;
+            const nav = [...document.querySelectorAll(".fuss__nav a")].map((a) => a.getBoundingClientRect());
+            const text = document.querySelector(".fuss__text").getBoundingClientRect();
+            return { oben: innen.top, unten: innen.bottom, leisteOben: sichtbar ? lr.top : innerHeight, fussUnten: fuss.bottom, fenster: innerHeight, sichtbar,
+              navNebenText: nav.every((r) => Math.abs(r.top - text.top) < 1), navUntereinander: nav.every((r) => r.top >= text.bottom - 1) };
+          });
+          g.pruefe(`${tag} ${zustand}: am Seitenende Fußzeile vollständig sichtbar über der festen Leiste, Band bis zum Rand`,
+            ende.oben >= 0 && ende.unten <= ende.leisteOben + 0.5 && Math.abs(ende.fussUnten - ende.fenster) < 1 && (breite >= 600 ? ende.navNebenText : ende.navUntereinander), JSON.stringify(ende));
+          await pg.screenshot({ path: join(BILDER, `${zustand}-ende-${tag}.png`), fullPage: false });
+          await pg.evaluate(() => window.scrollTo(0, 0));
         };
         await pruefeZustand("leer");
         await pg.setInputFiles("#dateiwahl", [p.jpeg, p.docx, p.pdf]);
@@ -356,9 +449,13 @@ export async function ausfuehren() {
         await waehlen(pg, "Bericht.docx", "core:creator", "aendern");
         await zeile(pg, "Bericht.docx", "core:creator").locator("input[type=text]").fill(NEU_AUTOR);
         await waehlen(pg, "Urlaubsfoto.jpg", "exif:kamera", "behalten");
+        await waehlen(pg, "Urlaubsfoto.jpg", "iptc", "behalten"); // hervorgehobene Ortswarnung im Bild (und in der Kontrastprüfung)
+        await zeile(pg, "Urlaubsfoto.jpg", "exif:einstellungen").locator("button.knopf-text").click(); // aufgeklappte Liste mitprüfen
         await pruefeZustand("befund");
-        await pg.locator(".zeile--ort").first().scrollIntoViewIfNeeded();
-        await pg.screenshot({ path: join(BILDER, `befund-ort-${tag}.png`) });
+        for (const [sel, bild] of [[".ort-warnung", "befund-ort"], ['li.zeile[data-fund="exif:seriennummer-kamera"]', "befund-geraet"], ['li.zeile[data-fund="exif:einstellungen"]', "befund-einstellungen"]]) {
+          await pg.locator(sel).first().evaluate((el) => el.scrollIntoView({ block: "center" }));
+          await pg.screenshot({ path: join(BILDER, `${bild}-${tag}.png`) });
+        }
         await pg.click("#hauptaktion");
         await pg.waitForSelector("a[data-download]");
         await pruefeZustand("ergebnis");

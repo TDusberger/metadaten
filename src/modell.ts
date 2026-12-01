@@ -10,7 +10,7 @@ export const GRUPPEN: readonly { id: Gruppe; titel: string }[] = [
   { id: "organisation", titel: "Organisation" },
   { id: "ort", titel: "Ort" },
   { id: "zeit", titel: "Zeit und Gerät" },
-  { id: "weitere", titel: "Weitere" },
+  { id: "weitere", titel: "Weitere eingebettete Angaben" },
 ];
 
 /**
@@ -49,9 +49,37 @@ export interface Fund {
   behaltbar: boolean;
   /** Zusatzhinweis in der Zeile. */
   hinweis?: string;
-  /** Ortsangabe – wird deutlich hervorgehoben. */
+  /** Enthält eine Ortsangabe – zählt für die eine Ortswarnung der Datei (Gruppe „Ort“). */
   ort?: boolean;
+  /**
+   * Einzelne Inhalte eines Sammelpostens (statt nur einer Anzahl), wichtigste zuerst. Die Übersicht
+   * zeigt die ersten Kurzformen, ausgeklappt stehen alle mit Klartextnamen. `wert` = alle Kurzformen.
+   */
+  angaben?: Angabe[];
+  /** Deutlich hervorgehobene Warnung in der Zeile, z. B. bei Seriennummern. */
+  warnung?: string;
 }
+
+/** Eine einzelne Angabe in einem Sammelposten. */
+export interface Angabe {
+  /** Klartextname, z. B. „Belichtungszeit“. */
+  name: string;
+  /** Lesbarer Wert, z. B. „1/120 s“. */
+  wert: string;
+  /** Kurzform für die einzeilige Übersicht, z. B. „1/120 s“ oder „Blitz aus“ (sonst „Name: Wert“). */
+  kurz?: string;
+}
+
+export function angabeKurz(a: Angabe): string {
+  return a.kurz ?? `${a.name}: ${a.wert}`;
+}
+
+export function angabenText(liste: Angabe[]): string {
+  return liste.map(angabeKurz).join(" · ");
+}
+
+/** Hinweis bei Seriennummern. */
+export const GERAET_WARNUNG = "Ordnet das Foto eindeutig einem Gerät zu.";
 
 export interface Inhalte {
   /** Kommentare in Office-Dateien. */

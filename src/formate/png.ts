@@ -5,7 +5,7 @@ import { unzlibSync } from "fflate";
 import type { Auswahl, Befund, FormatModul, Fund, Gruppe } from "../modell.ts";
 import { NichtUnterstuetzt, ziel } from "../modell.ts";
 import { ascii, datumLesbar, kurz, latin1, schreibeU32be, u32be, verbinden } from "./bytes.ts";
-import { ausrichtung, exifBereinigen, exifFunde, tiffLesen, tiffSchreiben } from "./exif.ts";
+import { ausrichtung, exifBereinigen, exifFunde, exifSammelFund, tiffLesen, tiffSchreiben } from "./exif.ts";
 import { xmpFund } from "./xmp.ts";
 
 const SIGNATUR = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -116,15 +116,8 @@ function zuordnen(chunks: Chunk[]) {
       tiff = tiffLesen(c.daten);
       if (tiff) {
         // Ein Block – nur Entfernen/Behalten; einzelne Angaben werden zur Information angezeigt
-        const einzel = exifFunde(tiff, "png:");
-        const gps = einzel.find((f) => f.ort);
-        const teile = einzel.filter((f) => !f.ort).map((f) => `${f.titel}: ${f.wert}`);
-        if (gps || teile.length) {
-          funde.push({
-            id: "png:exif", gruppe: gps ? "ort" : "zeit", titel: gps ? "Aufnahmeort und weitere EXIF-Angaben" : "EXIF-Angaben (Kamera, Datum …)",
-            wert: kurz([gps ? `GPS: ${gps.wert}` : "", ...teile].filter(Boolean).join(" · "), 220), behaltbar: true, ort: gps ? true : undefined,
-          });
-        }
+        const f = exifSammelFund(exifFunde(tiff, "png:"), "png:exif");
+        if (f) funde.push(f);
       }
     } else if (c.typ === "tIME") {
       idVon.set(c, "png:time");

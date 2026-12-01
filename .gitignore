@@ -2,3 +2,4 @@ node_modules/
 dist/
 *.log
 tests/.tmp/
+tests/echt/

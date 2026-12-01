@@ -45,6 +45,11 @@ export const W = {
   besitzer: "Kamerabesitzer Uhu",
   seriennummer: "SN-99887766",
   objektiv: "Objektiv Luchs 50mm",
+  objektivHersteller: "Linsenbau Kranich",
+  objektivSerie: "LSN-55443322",
+  bildkennung: "BILDKENNUNG-Fisch-0042",
+  zeitzone: "+05:45",
+  computer: "Rechner-Wackelzahn",
   aufnahme: "2018:05:06 07:08:09",
   exifGeaendert: "2018:06:07 08:09:10",
   bildBeschreibung: "Bildbeschreibung Biber",
@@ -63,6 +68,8 @@ export const W = {
   pdfAlterAutor: "Alter Autor Specht",
   pdfXmpMarker: "XMP-PDF-Marker Otter",
   pdfAnmerkungAutor: "Notiz-Autor Pirol",
+  pdfSeitenXmp: "Seiten-XMP-Marker Hummel",
+  pdfPiece: "Piece-Marker-Kranich",
 };
 
 /** GPS: 52° 31' 12,34" N, 13° 24' 56,78" O – als Rohbytes (Big Endian Rationals) für die Suche. */
@@ -76,6 +83,7 @@ function kurz16(...n) { const b = Buffer.alloc(2 * n.length); n.forEach((x, i) =
 function rational(...paare) { const b = Buffer.alloc(8 * paare.length); paare.forEach(([z, n], i) => { b.writeUInt32BE(z, 8 * i); b.writeUInt32BE(n, 8 * i + 4); }); return { typ: 5, anzahl: paare.length, wert: b }; }
 function undef(b) { return { typ: 7, anzahl: b.length, wert: b }; }
 function bytes1(...n) { return { typ: 1, anzahl: n.length, wert: Buffer.from(n) }; }
+function srational(z, n) { const b = Buffer.alloc(8); b.writeInt32BE(z, 0); b.writeInt32BE(n, 4); return { typ: 10, anzahl: 1, wert: b }; }
 
 /** ifds: { ifd0: {tag: wert}, exif, gps, thumb (JPEG-Bytes) } → TIFF (Big Endian). */
 export function tiffBauen({ ifd0 = {}, exif = {}, gps = {}, thumb = null }) {
@@ -152,12 +160,17 @@ export function jpegMitAllem(basis, thumb, ausrichtung = 6) {
     ifd0: mitXpAutor({
       0x010e: ascii(W.bildBeschreibung), 0x010f: ascii(W.hersteller), 0x0110: ascii(W.modell), 0x0112: kurz16(ausrichtung),
       0x011a: rational([72, 1]), 0x011b: rational([72, 1]), 0x0128: kurz16(2), 0x0131: ascii(W.bildSoftware),
-      0x0132: ascii(W.exifGeaendert), 0x013b: ascii(W.urheber), 0x8298: ascii(W.copyright),
+      0x0132: ascii(W.exifGeaendert), 0x013b: ascii(W.urheber), 0x013c: ascii(W.computer), 0x8298: ascii(W.copyright),
     }),
     exif: {
-      0x829a: rational([1, 250]), 0x829d: rational([28, 10]), 0x8827: kurz16(200),
-      0x9003: ascii(W.aufnahme), 0x9004: ascii(W.aufnahme), 0x927c: undef(enc(W.makernote)),
-      0xa430: ascii(W.besitzer), 0xa431: ascii(W.seriennummer), 0xa434: ascii(W.objektiv),
+      // technische Werte (Sammelposten „Aufnahmeeinstellungen“) – 12 Stück, also mit „+ N weitere“
+      0x829a: rational([1, 120]), 0x829d: rational([18, 10]), 0x8827: kurz16(100), 0x920a: rational([43, 10]),
+      0x9209: kurz16(16), 0xa403: kurz16(0), 0x9204: srational(-1, 3), 0x8822: kurz16(2), 0x9207: kurz16(5),
+      0xa405: kurz16(26), 0x9000: undef(Buffer.from("0232", "latin1")), 0xa001: kurz16(1),
+      // identifizierend – jeweils eigene Zeile
+      0x9003: ascii(W.aufnahme), 0x9004: ascii(W.aufnahme), 0x9010: ascii(W.zeitzone), 0x9011: ascii(W.zeitzone), 0x927c: undef(enc(W.makernote)),
+      0xa420: ascii(W.bildkennung), 0xa430: ascii(W.besitzer), 0xa431: ascii(W.seriennummer),
+      0xa432: rational([43, 10], [43, 10], [18, 10], [18, 10]), 0xa433: ascii(W.objektivHersteller), 0xa434: ascii(W.objektiv), 0xa435: ascii(W.objektivSerie),
     },
     gps: {
       0x0000: bytes1(2, 3, 0, 0), 0x0001: ascii("N"), 0x0002: { typ: 5, anzahl: 3, wert: GPS_BREITE },
@@ -473,6 +486,10 @@ export async function pdfMitAllem() {
   // Kommentar (Anmerkung) und Formularfeld – bleiben erhalten
   const anm = doc.context.obj({ Type: "Annot", Subtype: "Text", Rect: [72, 600, 92, 620], Contents: PDFHexString.fromText("Notiz im PDF"), T: PDFHexString.fromText(W.pdfAnmerkungAutor) });
   seite.node.addAnnot(doc.context.register(anm));
+  // XMP und Programmdaten an der Seite (nicht im Katalog)
+  const seitenXmp = doc.context.stream(xmpPaket(`<xmp:CreatorTool>${W.pdfSeitenXmp}</xmp:CreatorTool>`), { Type: "Metadata", Subtype: "XML" });
+  seite.node.set(PDFName.of("Metadata"), doc.context.register(seitenXmp));
+  seite.node.set(PDFName.of("PieceInfo"), doc.context.obj({ Illustrator: { LastModified: PDFHexString.fromText("D:20210201120000Z"), Private: { Notiz: PDFHexString.fromText(W.pdfPiece) } } }));
   const feld = doc.getForm().createTextField("Name");
   feld.addToPage(seite, { x: 72, y: 500, width: 200, height: 24 });
   const erst = Buffer.from(await doc.save({ useObjectStreams: false }));
@@ -553,14 +570,14 @@ export function gesuchteWerte(art) {
   const eig = [W.autor, W.zuletzt, W.firma, W.manager, W.vorlage, W.titel, W.betreff, W.stichwoerter, W.beschreibung, W.kategorie, W.eigeneEig, W.officeSoftware, "2019-03-14T15:09:26Z", W.geaendert, W.gedruckt, "4711", "Projektnummer"];
   const word = [...eig, W.kommentarAutor, W.kommentarAutor2, W.aenderungsAutor, W.email, W.email2, W.vorlagenpfad, "testnutzer-gnu"];
   const excel = [...eig, W.kommentarAutor, W.kommentarAutor2, W.email2, W.pfad, "testnutzer-gnu"];
-  const foto = [W.hersteller, W.modell, W.bildSoftware, W.urheber, W.copyright, W.besitzer, W.seriennummer, W.objektiv, W.aufnahme, W.exifGeaendert, W.bildBeschreibung, W.makernote, W.gpsDatum, W.xmpMarker, W.iptcStadt, W.jpegKommentar, W.ducky, W.anhang, W.autor];
+  const foto = [W.hersteller, W.modell, W.bildSoftware, W.urheber, W.copyright, W.besitzer, W.seriennummer, W.objektiv, W.objektivHersteller, W.objektivSerie, W.bildkennung, W.zeitzone, W.computer, W.aufnahme, W.exifGeaendert, W.bildBeschreibung, W.makernote, W.gpsDatum, W.xmpMarker, W.iptcStadt, W.jpegKommentar, W.ducky, W.anhang, W.autor];
   return {
     docx: word, dotx: word, xlsx: excel, xlsm: excel,
     pptx: [...eig, W.kommentarAutor, W.email], potx: [...eig, W.kommentarAutor2, W.email2],
     jpeg: foto,
     png: [W.autor, W.erstellt, W.copyright, "Hühnerstall", W.pngKommentar, W.xmpMarker, W.hersteller, W.aufnahme, W.gpsDatum, W.pngPrivat],
     webp: [W.hersteller, W.modell, W.gpsDatum, W.autor],
-    pdf: [W.titel, W.autor, W.pdfAlterAutor, W.betreff, W.stichwoerter, W.pdfCreator, W.pdfProducer, W.pdfXmpMarker, W.eigeneEig, "Projektnummer", "D:2019", "D:2020"],
+    pdf: [W.titel, W.autor, W.pdfAlterAutor, W.betreff, W.stichwoerter, W.pdfCreator, W.pdfProducer, W.pdfXmpMarker, W.pdfSeitenXmp, W.pdfPiece, "Illustrator", W.eigeneEig, "Projektnummer", "D:2019", "D:2020", "D:2021"],
   }[art];
 }
 

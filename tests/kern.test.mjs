@@ -5,10 +5,11 @@
 //  - Behalten: Wert steht unverändert drin; Ändern: neuer Wert drin, alter nirgends
 //  - JPEG/PNG/WebP: Bilddaten byte-gleich, Ausrichtung erhalten
 //  - PDF lädt, Kommentare und Formularfelder bleiben
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { unzipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
-import { finden, gruppe } from "./hilfen.mjs";
+import { finden, gruppe, PROJEKT } from "./hilfen.mjs";
 import { fixturesErzeugen, gesuchteWerte, GPS_BREITE, W } from "./fixtures.mjs";
 
 const { erkennen, bereinigterName } = await import("../src/formate/index.ts");
@@ -177,6 +178,95 @@ export async function ausfuehren() {
   {
     const r = await verarbeiten(p.docx, { ...STANDARD, entscheidungen: { "ooxml:kommentarAutoren": { art: "behalten" } } });
     g.pruefe("Kommentarnamen: „Behalten“ wird ignoriert – Namen werden immer ersetzt", r.befund.funde.find((f) => f.id === "ooxml:kommentarAutoren").behaltbar === false && !finden(r.aus, W.kommentarAutor).length);
+  }
+
+  g.abschnitt("Identifizierende EXIF-Felder einzeln, Sammelposten nur technisch und lesbar");
+  {
+    const r = await verarbeiten(p.jpeg, ALLES_WEG);
+    const f = (id) => r.befund.funde.find((x) => x.id === id);
+    const WARN = "Ordnet das Foto eindeutig einem Gerät zu.";
+    const erwartet = [
+      ["exif:besitzer", "personen", W.besitzer], ["exif:urheber", "personen", W.urheber],
+      ["exif:seriennummer-kamera", "zeit", W.seriennummer], ["exif:seriennummer-objektiv", "zeit", W.objektivSerie],
+      ["exif:objektiv", "zeit", W.objektiv], ["exif:bildkennung", "zeit", W.bildkennung], ["exif:zeitzone", "zeit", "UTC+05:45"], ["exif:computer", "zeit", W.computer],
+    ];
+    for (const [id, gr, wert] of erwartet) g.pruefe(`jpeg: ${id} eigene Zeile in „${gr}“ mit Wert „${wert}“`, f(id)?.gruppe === gr && f(id)?.wert.includes(wert), JSON.stringify(f(id)));
+    g.pruefe("jpeg: Objektiv nennt Hersteller, Modell und Daten („Linsenbau Kranich · Objektiv Luchs 50mm · 4,3 mm f/1,8“)", f("exif:objektiv")?.wert === `${W.objektivHersteller} · ${W.objektiv} · 4,3 mm f/1,8`, f("exif:objektiv")?.wert);
+    g.pruefe("jpeg: Seriennummern deutlich markiert („Ordnet das Foto eindeutig einem Gerät zu.“)", f("exif:seriennummer-kamera")?.warnung === WARN && f("exif:seriennummer-objektiv")?.warnung === WARN && !f("exif:objektiv")?.warnung);
+    g.pruefe("jpeg: Zeitzone mit Hinweis „Lässt auf die Region schließen.“", f("exif:zeitzone")?.hinweis === "Lässt auf die Region schließen.");
+    const e = f("exif:einstellungen");
+    g.pruefe("jpeg: Sammelposten zeigt Werte statt Anzahl: „1/120 s · f/1,8 · ISO 100 · 4,3 mm · Blitz aus · Weißabgleich automatisch …“",
+      e?.wert.startsWith("1/120 s · f/1,8 · ISO 100 · 4,3 mm · Blitz aus · Weißabgleich automatisch · Korrektur −0,3 EV") && !/\d+ Angaben/.test(e.wert), e?.wert);
+    g.pruefe("jpeg: Sammelposten hat 12 Angaben mit Klartextnamen (Belichtungszeit, Blende … EXIF-Version 2.32, Farbraum sRGB)",
+      e?.angaben?.length === 12 && e.angaben[0].name === "Belichtungszeit" && e.angaben.some((a) => a.name === "EXIF-Version" && a.wert === "2.32") && e.angaben.some((a) => a.name === "Farbraum" && a.wert === "sRGB") && e.angaben.some((a) => a.name === "Belichtungsmessung" && a.wert === "Mehrfeld"),
+      JSON.stringify(e?.angaben));
+    const ident = [W.besitzer, W.seriennummer, W.objektivSerie, W.objektiv, W.objektivHersteller, W.bildkennung, W.zeitzone, W.computer, W.urheber];
+    g.pruefe("jpeg: Sammelposten enthält keine identifizierenden Werte", !ident.some((w) => e?.wert.includes(w)));
+    g.pruefe("jpeg: nach Entfernen kein identifizierender Wert mehr in irgendeinem Byte", !ident.some((w) => finden(r.aus, w).length), ident.filter((w) => finden(r.aus, w).length).join(", "));
+    const nurSerie = await verarbeiten(p.jpeg, { ...ALLES_WEG, entscheidungen: { "exif:seriennummer-kamera": { art: "behalten" } } });
+    g.pruefe("jpeg: nur Kamera-Seriennummer behalten → sie bleibt, Objektiv-Seriennummer und Besitzer weg",
+      finden(nurSerie.aus, W.seriennummer).length > 0 && !finden(nurSerie.aus, W.objektivSerie).length && !finden(nurSerie.aus, W.besitzer).length);
+    const nurTechnik = await verarbeiten(p.jpeg, { ...ALLES_WEG, entscheidungen: { "exif:einstellungen": { art: "behalten" } } });
+    g.pruefe("jpeg: Aufnahmeeinstellungen behalten → Werte bleiben, keine identifizierenden Felder", nurTechnik.nachher.funde.find((x) => x.id === "exif:einstellungen")?.angaben?.length === 12 &&
+      !ident.some((w) => finden(nurTechnik.aus, w).length), nurTechnik.nachher.funde.map((x) => x.id).join());
+    // Kein Posten zeigt nur eine Anzahl
+    const zaehlend = [];
+    for (const art of ARTEN) {
+      const b = await verarbeiten(p[art], STANDARD);
+      for (const x of b.befund.funde) if (/^\d+ (Angaben?|Stellen?|Einträge|Elemente)$/.test(x.wert)) zaehlend.push(`${art}:${x.id}=${x.wert}`);
+    }
+    g.pruefe("Kein Posten in irgendeinem Format zeigt nur eine Anzahl", !zaehlend.length, zaehlend.join(", "));
+    const pdf = await verarbeiten(p.pdf, STANDARD);
+    const pf = (id) => pdf.befund.funde.find((x) => x.id === id);
+    g.pruefe("pdf: Seiten-XMP nennt Ort und Inhalt („Seite 1: Software: …“)", pf("pdf:xmp-neben")?.wert === `Seite 1: Software: ${W.pdfSeitenXmp}`, pf("pdf:xmp-neben")?.wert);
+    g.pruefe("pdf: Programmdaten nennen Programm und Datum („Seite 1: Illustrator (zuletzt geändert 01.02.2021, 12:00)“)", pf("pdf:pieceinfo")?.wert === "Seite 1: Illustrator (zuletzt geändert 01.02.2021, 12:00)", pf("pdf:pieceinfo")?.wert);
+    const png = await verarbeiten(p.png, STANDARD);
+    const pe = png.befund.funde.find((x) => x.id === "png:exif");
+    g.pruefe("png: EXIF-Block nennt seine Inhalte einzeln (GPS zuerst, Kamera, Aufnahmedatum)", pe?.angaben?.[0]?.name === "Aufnahmeort (GPS)" && pe.angaben.some((a) => a.name === "Kamera" && a.wert === W.hersteller), JSON.stringify(pe?.angaben));
+  }
+  {
+    const { technischeAngabe, dez, objektivDaten } = await import("../src/formate/exifwerte.ts");
+    const k = (tag, n, t = "") => { const a = technischeAngabe("exif", tag, n, t); return a.kurz ?? `${a.name}: ${a.wert}`; };
+    g.pruefe("Schreibweise: 1/120 s, 2,5 s, 1/3 s, f/1,8, ISO 100, 4,3 mm, Blitz ausgelöst, kein Blitz vorhanden, ±0 EV",
+      k(0x829a, [1 / 120]) === "1/120 s" && k(0x829a, [2.5]) === "2,5 s" && k(0x829a, [1 / 3]) === "1/3 s" && k(0x829d, [1.8]) === "f/1,8" && k(0x8827, [100]) === "ISO 100" && k(0x920a, [4.25]) === "4,3 mm" &&
+        k(0x9209, [0x19]) === "Blitz ausgelöst" && technischeAngabe("exif", 0x9209, [0x19], "").wert === "ausgelöst (automatisch)" && k(0x9209, [0x20]) === "kein Blitz vorhanden" && k(0x9204, [0]) === "Korrektur ±0 EV" &&
+        dez(1013.25, 2) === "1013,25" && objektivDaten([24, 70, 2.8, 2.8]) === "24–70 mm f/2,8",
+      [k(0x829a, [1 / 120]), k(0x829a, [2.5]), k(0x829a, [1 / 3]), k(0x9209, [0x19]), k(0x9204, [0])].join(" | "));
+  }
+
+  g.abschnitt("Echte Fotos (optional: tests/echt/*.jpg – vorher anonymisieren, wird nicht eingecheckt)");
+  {
+    const ordner = join(PROJEKT, "tests", "echt");
+    const dateien = existsSync(ordner) ? readdirSync(ordner).filter((n) => /\.(jpe?g|png|webp)$/i.test(n)) : [];
+    if (!dateien.length) console.log("  – keine echten Fotos in tests/echt/ – übersprungen");
+    for (const n of dateien) {
+      const r = await verarbeiten(join(ordner, n), ALLES_WEG);
+      const ident = r.befund.funde.filter((x) => /exif:(besitzer|urheber|fotograf|bildbearbeiter|seriennummer|bildkennung|computer|objektiv|zeitzone|kamera)/.test(x.id)).flatMap((x) => x.wert.split(" · ")).filter((w) => w.length >= 4 && !w.startsWith("UTC"));
+      const gefunden = ident.filter((w) => finden(r.aus, w).length);
+      const e = r.befund.funde.find((x) => x.id === "exif:einstellungen");
+      g.pruefe(`${n}: ${ident.length} identifizierende Werte erkannt, nach Entfernen in keinem Byte mehr`, !gefunden.length, gefunden.join(", "));
+      g.pruefe(`${n}: Aufnahmeeinstellungen lesbar (${e ? e.wert.slice(0, 60) : "keine"})`, !e || !/^\d+ Angaben$/.test(e.wert));
+      if (/\.jpe?g$/i.test(n)) g.pruefe(`${n}: Bilddaten byte-gleich`, jpegBild(r.aus).equals(jpegBild(r.ein)));
+    }
+  }
+
+  g.abschnitt("Ortsquellen: GPS unter „Ort“, XMP/IPTC als Zusatzangaben mit Ort-Markierung");
+  {
+    const r = await verarbeiten(p.jpeg, STANDARD);
+    const f = (id) => r.befund.funde.find((x) => x.id === id);
+    const HINWEIS = "Diese Angaben lassen sich nur gemeinsam entfernen oder behalten.";
+    g.pruefe("jpeg: GPS steht unter „Ort“ und ist als Ortsquelle markiert", f("exif:gps")?.gruppe === "ort" && f("exif:gps")?.ort === true);
+    g.pruefe("jpeg: XMP = „Zusatzangaben (XMP)“ unter „Weitere“, mit Ortsangaben markiert, Inhaltsliste",
+      f("xmp")?.gruppe === "weitere" && f("xmp")?.titel === "Zusatzangaben (XMP)" && f("xmp")?.ort === true && f("xmp")?.wert.includes(W.xmpMarker) && f("xmp")?.hinweis === HINWEIS, JSON.stringify(f("xmp")));
+    g.pruefe("jpeg: IPTC = „Zusatzangaben (IPTC)“ unter „Weitere“, mit Ortsangaben markiert, Inhaltsliste",
+      f("iptc")?.gruppe === "weitere" && f("iptc")?.titel === "Zusatzangaben (IPTC)" && f("iptc")?.ort === true && f("iptc")?.wert.includes(W.iptcStadt) && f("iptc")?.hinweis === HINWEIS, JSON.stringify(f("iptc")));
+    g.pruefe("jpeg: genau drei Ortsquellen (GPS, XMP, IPTC), nur GPS in der Gruppe „Ort“",
+      r.befund.funde.filter((x) => x.ort).map((x) => x.id).join() === "exif:gps,xmp,iptc" && r.befund.funde.filter((x) => x.gruppe === "ort").length === 1, r.befund.funde.filter((x) => x.ort).map((x) => x.id).join());
+    const w = await verarbeiten(p.webp, STANDARD);
+    const wx = w.befund.funde.find((x) => x.id === "webp:xmp");
+    g.pruefe("webp: XMP ohne Ortsangaben = „Zusatzangaben (XMP)“ ohne Ort-Markierung", wx?.titel === "Zusatzangaben (XMP)" && wx?.gruppe === "weitere" && !wx?.ort, JSON.stringify(wx));
+    const alt = [...r.befund.funde, ...w.befund.funde].filter((x) => /als Ganzes/.test(x.hinweis ?? ""));
+    g.pruefe("Alter Text „Wird als Ganzes entfernt oder behalten.“ kommt nicht mehr vor", !alt.length);
   }
 
   g.abschnitt("Bilder: Bilddaten byte-gleich, Ausrichtung erhalten");

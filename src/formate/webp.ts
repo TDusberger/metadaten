@@ -3,7 +3,7 @@
 import type { Auswahl, Befund, FormatModul, Fund } from "../modell.ts";
 import { NichtUnterstuetzt, ziel } from "../modell.ts";
 import { ascii, beginntMit, kurz, schreibeU32le, u32le, verbinden } from "./bytes.ts";
-import { ausrichtung, exifBereinigen, exifFunde, tiffLesen, tiffSchreiben, type Tiff } from "./exif.ts";
+import { ausrichtung, exifBereinigen, exifFunde, exifSammelFund, tiffLesen, tiffSchreiben, type Tiff } from "./exif.ts";
 import { xmpFund } from "./xmp.ts";
 
 interface Chunk {
@@ -35,15 +35,9 @@ function funde(chunks: Chunk[]): Fund[] {
   for (const c of chunks) {
     if (c.typ === "EXIF" && !out.some((f) => f.id === "webp:exif")) {
       const t = exifTiff(c.daten);
-      const einzel = t ? exifFunde(t, "webp:") : [];
-      const gps = einzel.find((f) => f.ort);
-      const teile = einzel.filter((f) => !f.ort).map((f) => `${f.titel}: ${f.wert}`);
-      if (gps || teile.length || !t) {
-        out.push({
-          id: "webp:exif", gruppe: gps ? "ort" : "zeit", titel: gps ? "Aufnahmeort und weitere EXIF-Angaben" : "EXIF-Angaben (Kamera, Datum …)",
-          wert: kurz([gps ? `GPS: ${gps.wert}` : "", ...teile].filter(Boolean).join(" · ") || "EXIF-Block", 220), behaltbar: true, ort: gps ? true : undefined,
-        });
-      }
+      const f = t ? exifSammelFund(exifFunde(t, "webp:"), "webp:exif") : null;
+      if (f) out.push(f);
+      else if (!t) out.push({ id: "webp:exif", gruppe: "zeit", titel: "EXIF-Angaben (Kamera, Datum …)", wert: "EXIF-Block, nicht lesbar", behaltbar: true });
     }
     if (c.typ === "XMP " && !out.some((f) => f.id === "webp:xmp")) out.push(xmpFund(new TextDecoder("utf-8").decode(c.daten), "webp:xmp"));
   }

@@ -4,7 +4,7 @@ import "./style.css";
 import { zipSync } from "fflate";
 import { bereinigterName, erkennen } from "./formate/index.ts";
 import { ART_ICON, GRUPPEN_ICON, icon } from "./icons.ts";
-import { ERSATZ_AUTOR, FELD_NAMEN, GRUPPEN, NichtUnterstuetzt } from "./modell.ts";
+import { angabeKurz, ERSATZ_AUTOR, FELD_NAMEN, GRUPPEN, NichtUnterstuetzt } from "./modell.ts";
 import type { Auswahl, Befund, Entscheidung, Feld, FormatModul, Fund, Gruppe } from "./modell.ts";
 import { zusammenfassen, zusammenfassungText, type Zusammenfassung } from "./zusammenfassung.ts";
 
@@ -31,7 +31,12 @@ interface Eintrag {
   ergebnisFehler?: string;
   /** Kurze Bestätigung nach „Für alle Dateien übernehmen“ (je Fund-ID). */
   bestaetigt: Record<string, string>;
+  /** Fund-IDs, deren vollständige Angabenliste aufgeklappt ist. */
+  ausgeklappt: Set<string>;
 }
+
+/** So viele Einzelangaben zeigt die Übersicht einer Zeile, der Rest steht hinter „+ N weitere“. */
+const KURZLISTE = 6;
 
 /** Ab dieser Anzahl Dateien sind die Karten zunächst zugeklappt. */
 const VIELE = 4;
@@ -89,7 +94,7 @@ async function hinzufuegen(dateien: FileList | File[]) {
   const liste = [...dateien];
   if (!liste.length) return;
   const neu: Eintrag[] = liste.map((datei) => ({
-    id: naechsteId++, datei, status: "pruefe", meldung: "", auswahl: { entscheidungen: {}, gesetzt: {}, kommentareEntfernen: false }, offen: false, bestaetigt: {},
+    id: naechsteId++, datei, status: "pruefe", meldung: "", auswahl: { entscheidungen: {}, gesetzt: {}, kommentareEntfernen: false }, offen: false, bestaetigt: {}, ausgeklappt: new Set(),
   }));
   if (phase === "ergebnis") zurUeberarbeitung();
   eintraege.push(...neu);
@@ -329,17 +334,34 @@ function befundInhalt(e: Eintrag, b: Befund): HTMLElement {
   const inh = inhalteFeld(e, b);
   if (inh) box.append(inh);
   const gesetzt = (Object.entries(e.auswahl.gesetzt) as [Feld, string][]).filter(([feld]) => !b.funde.some((f) => f.feld === feld));
+  const ortQuellen = b.funde.filter((f) => f.ort);
   GRUPPEN.forEach((g) => {
     const funde = b.funde.map((f, i) => ({ f, i })).filter(({ f }) => f.gruppe === g.id);
     const neue = gesetzt.filter(([feld]) => FELD_GRUPPE[feld] === g.id);
-    if (!funde.length && !neue.length) return;
+    const ortWarnung = g.id === "ort" && ortQuellen.length ? ortHinweis(e, ortQuellen) : null;
+    if (!funde.length && !neue.length && !ortWarnung) return;
     const titelId = `gruppe-${e.id}-${g.id}`;
     box.append(h("section", { class: "gruppe", "aria-labelledby": titelId },
       h("h3", { class: "gruppe__titel", id: titelId }, sym(GRUPPEN_ICON[g.id]), g.titel),
-      h("ul", { class: "zeilen" }, ...funde.map(({ f, i }) => zeile(e, f, i)), ...neue.map(([feld, wert]) => neueZeile(e, feld, wert))),
+      ortWarnung,
+      funde.length || neue.length ? h("ul", { class: "zeilen" }, ...funde.map(({ f, i }) => zeile(e, f, i)), ...neue.map(([feld, wert]) => neueZeile(e, feld, wert))) : null,
     ));
   });
   return box;
+}
+
+/**
+ * Die eine Ortswarnung einer Datei – für alle Ortsquellen zusammen (EXIF-GPS, XMP, IPTC …).
+ * Hervorgehoben, solange mindestens eine Quelle behalten wird; stehen alle auf „Entfernen“,
+ * bleibt nur ein ruhiger Hinweis.
+ */
+function ortHinweis(e: Eintrag, quellen: Fund[]): HTMLElement {
+  const behalten = quellen.filter((f) => entscheidungVon(e, f).art !== "entfernen");
+  const warnt = behalten.length > 0;
+  return h("div", { class: `ort-warnung${warnt ? " ort-warnung--aktiv" : ""}`, "data-ort": warnt ? "behalten" : "entfernt" },
+    sym("ort"),
+    h("span", {}, h("b", {}, "Aufnahmeort ist in der Datei gespeichert"),
+      warnt ? ` – wird behalten: ${behalten.map((f) => f.titel).join(", ")}.` : " – wird beim Bereinigen entfernt."));
 }
 
 function zeile(e: Eintrag, f: Fund, i: number): HTMLElement {
@@ -363,14 +385,41 @@ function zeile(e: Eintrag, f: Fund, i: number): HTMLElement {
     ? `Werden durch „${d.art === "aendern" && d.wert.trim() ? d.wert.trim() : ERSATZ_AUTOR}“ ersetzt – über „Ändern“ anpassbar.`
     : f.hinweis;
   const info = h("div", { class: "zeile__info" },
-    f.ort ? h("span", { class: "ort-warnung" }, sym("ort"), "Aufnahmeort ist in der Datei gespeichert") : null,
     h("span", { class: "zeile__titel" }, f.titel),
-    h("span", { class: "zeile__wert" }, f.wert),
+    f.ort && f.gruppe !== "ort" ? h("span", { class: "ort-marke" }, sym("ort"), "enthält Ortsangaben") : null,
+    wertAnzeige(e, f, basis),
+    f.warnung ? h("span", { class: "geraet-warnung" }, sym("warnung"), f.warnung) : null,
     hinweis ? h("span", { class: "zeile__hinweis" }, hinweis) : null,
   );
-  const li = h("li", { class: `zeile${f.ort ? " zeile--ort" : ""}`, "data-fund": f.id }, info, gruppe);
+  const li = h("li", { class: `zeile${f.warnung ? " zeile--warnung" : ""}`, "data-fund": f.id }, info, gruppe);
   if (d.art === "aendern" && f.feld) li.append(aendernFeld(e, f, basis, d.wert));
   return li;
+}
+
+/**
+ * Wert einer Zeile. Sammelposten nennen ihre Inhalte: die ersten Kurzformen in einer Zeile, bei
+ * mehr als KURZLISTE Angaben „+ N weitere“ zum Aufklappen – dann alle mit Klartextnamen.
+ */
+function wertAnzeige(e: Eintrag, f: Fund, basis: string): HTMLElement {
+  const liste = f.angaben ?? [];
+  if (liste.length <= 1 && !e.ausgeklappt.has(f.id)) return h("span", { class: "zeile__wert" }, f.wert);
+  const offen = e.ausgeklappt.has(f.id);
+  const listeId = `${basis}-angaben`;
+  const box = h("div", { class: "angaben" });
+  if (!offen) box.append(h("span", { class: "zeile__wert" }, liste.slice(0, KURZLISTE).map(angabeKurz).join(" · ")));
+  else box.append(h("dl", { class: "angaben__liste", id: listeId }, ...liste.flatMap((a) => [h("dt", {}, a.name || f.titel), h("dd", {}, a.wert)])));
+  if (liste.length > KURZLISTE || offen) {
+    const rest = liste.length - KURZLISTE;
+    const knopf = h("button", { type: "button", class: "knopf-text", id: `${basis}-mehr`, "aria-expanded": String(offen), "aria-controls": offen ? listeId : undefined },
+      offen ? "Weniger anzeigen" : `+ ${rest} weitere`);
+    knopf.addEventListener("click", () => {
+      if (offen) e.ausgeklappt.delete(f.id);
+      else e.ausgeklappt.add(f.id);
+      karteAktualisieren(e, knopf.id);
+    });
+    box.append(knopf);
+  }
+  return box;
 }
 
 function aendernFeld(e: Eintrag, f: Fund, basis: string, wert: string): HTMLElement {
@@ -427,6 +476,8 @@ function ergebnisInhalt(e: Eintrag): HTMLElement {
   box.append(h("div", { class: "ergebnis" }, h("p", { class: "ergebnis__text" }, zusammenfassungText(z)), link));
   if (z.probleme.length) box.append(h("div", { class: "probleme", role: "note" }, h("b", {}, "Bitte prüfen:"), h("ul", {}, ...z.probleme.map((p) => h("li", {}, p)))));
   const b = e.befund;
+  const ortBehalten = b?.funde.filter((f) => f.ort && entscheidungVon(e, f).art !== "entfernen") ?? [];
+  if (ortBehalten.length) box.append(h("p", { class: "ergebnis-hinweis" }, sym("ort"), h("span", {}, `Aufnahmeort ist weiterhin gespeichert (behalten: ${ortBehalten.map((f) => f.titel).join(", ")}).`)));
   if (b?.inhalte.aenderungen) box.append(h("p", { class: "ergebnis-hinweis" }, sym("warnung"), h("span", {}, "Enthält weiterhin nachverfolgte Änderungen – in Word annehmen oder ablehnen, bevor Sie die Datei weitergeben.")));
   if (b?.inhalte.kommentare && !e.auswahl.kommentareEntfernen) box.append(h("p", { class: "ergebnis-hinweis" }, sym("kommentar"), h("span", {}, "Kommentare sind erhalten geblieben (Namen ersetzt).")));
   if (b?.art === "pdf" && b.inhalte.pdf) box.append(h("p", { class: "ergebnis-hinweis" }, sym("info"), h("span", {}, "Kommentare und Formularfelder im PDF sind erhalten geblieben.")));
@@ -534,5 +585,9 @@ window.addEventListener("drop", (ev) => {
   el.ablage.classList.remove("ablage--aktiv");
   if (!laeuft) void hinzufuegen([...ev.dataTransfer.files]);
 });
+
+// Höhe der festen Leiste messen: Die Fußzeile bekommt genau so viel Abstand nach unten, dass die
+// Leiste sie am Seitenende nie verdeckt (CSSOM, keine Inline-Styles im HTML – CSP-tauglich).
+new ResizeObserver(() => document.documentElement.style.setProperty("--leiste-hoehe", `${Math.ceil(el.leiste.getBoundingClientRect().height)}px`)).observe(el.leiste);
 
 zeigen();

@@ -11,6 +11,8 @@
 :root {
   --blau: #1f2a5c;
   --blau-text: #c9cfe6;
+  --fuss-text: #ffffff;
+  --fuss-link: #e4e8f7;
   --orange: #f5a26b;
   --weiss: #ffffff;
 
@@ -109,7 +111,6 @@ body {
   font-size: 1rem;
   line-height: 1.55;
 }
-body.mit-leiste { padding-bottom: 96px; }
 [hidden] { display: none !important; }
 a { color: var(--link); text-underline-offset: 0.18em; }
 a:hover { color: var(--akzent); }
@@ -256,10 +257,22 @@ a:hover { color: var(--akzent); }
 .zeile__titel { font-weight: 600; font-size: 15px; }
 .zeile__wert { font-size: 14px; color: var(--text-leise); overflow-wrap: anywhere; }
 .zeile__hinweis { font-size: 13px; color: var(--text-leise); }
-.zeile--ort { margin: 4px 0; padding: 12px 14px; border: 1px solid var(--ort-rand); border-left-width: 5px; border-radius: 10px; background: var(--ort-hg); }
-.zeile--ort + .zeile { border-top: 0; }
-.zeile--ort .zeile__wert, .zeile--ort .zeile__hinweis { color: var(--ort-text); }
-.ort-warnung { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ort-text); font-size: 15px; }
+.ort-warnung { display: flex; align-items: flex-start; gap: 8px; margin: 2px 0 4px; padding: 10px 14px; border: 1px solid var(--linie); border-radius: 10px; font-size: 15px; color: var(--text); }
+.ort-warnung .icon { flex: none; margin-top: 2px; color: var(--ort-text); }
+.ort-warnung--aktiv { border-color: var(--ort-rand); border-left-width: 5px; background: var(--ort-hg); color: var(--ort-text); }
+.angaben { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.angaben__liste { margin: 4px 0 0; display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 4px 14px; font-size: 14px; }
+.angaben__liste dt { color: var(--text-leise); overflow-wrap: anywhere; }
+.angaben__liste dd { margin: 0; overflow-wrap: anywhere; }
+.knopf-text { min-height: 44px; min-width: 44px; padding: 0 4px; margin-left: -4px; border: 0; background: none; color: var(--link); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
+.knopf-text:hover { color: var(--akzent); }
+.zeile--warnung { margin: 4px 0; padding: 12px 14px; border: 1px solid var(--gelb-rand); border-left-width: 5px; border-radius: 10px; background: var(--gelb-hg); }
+.zeile--warnung + .zeile { border-top: 0; }
+.zeile--warnung .zeile__wert, .zeile--warnung .zeile__hinweis, .zeile--warnung .angaben__liste dt { color: var(--gelb-text); }
+.geraet-warnung { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; color: var(--gelb-text); }
+.geraet-warnung .icon { width: 1rem; height: 1rem; }
+.ort-marke { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ort-text); }
+.ort-marke .icon { width: 14px; height: 14px; }
 .zeile__aendern { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .feld { display: flex; flex-direction: column; gap: 4px; flex: 1 1 240px; }
 .feld__label { font-size: 13px; font-weight: 600; color: var(--text-leise); }
@@ -295,14 +308,21 @@ a:hover { color: var(--akzent); }
 .aktionsleiste__text { margin: 0; font-size: 14px; color: var(--text-leise); }
 
 /* ---------- Fußzeile ---------- */
-.fuss { background: var(--flaeche); border-top: 1px solid var(--linie); }
-.fuss__innen { padding-block: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; font-size: 14px; color: var(--text-fuss); }
-.fuss__text { margin: 0; }
-.fuss__nav { display: flex; flex-wrap: wrap; gap: 4px; margin-inline: -12px; }
-.fuss__nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--link); }
-.lizenzen { width: 100%; }
-.lizenzen summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--link); text-decoration: underline; text-underline-offset: 0.18em; }
-.lizenzliste { margin: 0 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; color: var(--text); }
+/* Dunkelblaues Band wie die Kopfleiste (in beiden Farbschemata). Ist die feste Aktionsleiste
+   sichtbar, reicht das Band unter ihr weiter (Höhe aus main.ts gemessen) – kein grauer Streifen,
+   und am Seitenende liegt die Fußzeile vollständig über der Leiste. */
+.fuss { margin-top: 24px; background: var(--blau); color: var(--fuss-text); --fokus: var(--orange); }
+body.mit-leiste .fuss { padding-bottom: var(--leiste-hoehe, 96px); }
+.fuss__innen { padding-block: 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 0 24px; font-size: 15px; }
+.fuss__links { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.fuss__text { margin: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; color: var(--fuss-text); }
+.fuss__text .icon { color: var(--orange); }
+.fuss__nav { flex: none; display: flex; flex-wrap: wrap; gap: 4px; margin-right: -12px; }
+.fuss__nav a, .lizenzen summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--fuss-link); text-decoration: underline; text-underline-offset: 0.18em; }
+.fuss__nav a { padding: 0 12px; }
+.fuss__nav a:hover, .lizenzen summary:hover { color: var(--orange); }
+.lizenzen summary { width: fit-content; min-width: 44px; padding-right: 4px; font-size: 14px; cursor: pointer; }
+.lizenzliste { margin: 4px 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; color: var(--fuss-text); }
 .lizenztext { max-height: 220px; overflow: auto; margin: 6px 0 0; padding: 10px; white-space: pre-wrap; font-size: 12px; line-height: 1.45; background: var(--flaeche-2); color: var(--text); border: 1px solid var(--linie); border-radius: 8px; }
 
 @media (max-width: 640px) {
@@ -318,9 +338,16 @@ a:hover { color: var(--akzent); }
   .aktionsleiste__innen { justify-content: stretch; }
   .aktionsleiste__innen .knopf { width: 100%; }
   .aktionsleiste__text { width: 100%; text-align: center; }
-  body.mit-leiste { padding-bottom: 128px; }
+  body.mit-leiste .fuss { padding-bottom: var(--leiste-hoehe, 128px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
+}
+
+@media (max-width: 599.98px) {
+  .fuss__innen { flex-direction: column; align-items: stretch; }
+  .fuss__text { align-items: flex-start; padding-block: 10px; }
+  .fuss__text .icon { margin-top: 2px; }
+  .fuss__nav { margin: 0 0 0 -12px; }
 }

@@ -2,10 +2,10 @@
 // Einträge) und XMP-Metadaten bearbeiten – mit pdf-lib. Die Datei wird vollständig neu
 // geschrieben; Objekte, auf die nichts mehr verweist (z. B. alte Fassungen der Dokumentinfo aus
 // früheren Speichervorgängen), entfallen dabei. Kommentare und Formularfelder bleiben erhalten.
-import type { Auswahl, Befund, Feld, FormatModul, Fund, Gruppe } from "../modell.ts";
-import { NichtUnterstuetzt, ziel } from "../modell.ts";
+import type { Angabe, Auswahl, Befund, Feld, FormatModul, Fund, Gruppe } from "../modell.ts";
+import { angabenText, NichtUnterstuetzt, ziel } from "../modell.ts";
 import { datumLesbar, kurz } from "./bytes.ts";
-import { xmpFund } from "./xmp.ts";
+import { NUR_GEMEINSAM, xmpAngaben, xmpFund } from "./xmp.ts";
 
 type PdfLib = typeof import("pdf-lib");
 let lib: PdfLib | null = null;
@@ -59,17 +59,53 @@ function textVon(L: PdfLib, o: unknown): string {
   return o ? String(o) : "";
 }
 
-/** Alle Objekte (indirekt) mit Schlüssel /Metadata bzw. /PieceInfo außer dem Katalog-XMP. */
+/** Wo steht ein Objekt? „Seite 2“, „Bild“, „Schrift“ … */
+function stelle(L: PdfLib, d: import("pdf-lib").PDFDict, seiten: Map<unknown, number>, katalog: unknown): string {
+  if (d === katalog) return "Dokument";
+  const s = seiten.get(d);
+  if (s) return `Seite ${s}`;
+  const typ = d.lookup(L.PDFName.of("Type")), sub = d.lookup(L.PDFName.of("Subtype"));
+  const t = typ instanceof L.PDFName ? typ.decodeText() : "", u = sub instanceof L.PDFName ? sub.decodeText() : "";
+  if (u === "Image") return "Bild";
+  if (u === "Form") return "eingebettete Grafik";
+  if (t === "Font" || t === "FontDescriptor") return "Schrift";
+  if (t === "Pages") return "Seitenbaum";
+  return "Objekt";
+}
+
+function xmlVon(L: PdfLib, s: unknown): string {
+  try {
+    if (s instanceof L.PDFRawStream) return new TextDecoder("utf-8").decode(L.decodePDFRawStream(s).decode());
+    if (s instanceof L.PDFStream) return new TextDecoder("utf-8").decode(s.getContents());
+  } catch { /* nicht dekodierbar */ }
+  return "";
+}
+
+/** Alle Objekte mit /Metadata (außer dem Katalog-XMP) bzw. /PieceInfo – mit Ort und Inhalt. */
 function nebenMetadaten(L: PdfLib, doc: Doc) {
   const katalog = doc.catalog;
-  let xmp = 0, piece = 0;
+  const seiten = new Map<unknown, number>(doc.getPages().map((p, i) => [p.node, i + 1]));
+  const xmp: Angabe[] = [], piece: Angabe[] = [];
   for (const [, obj] of doc.context.enumerateIndirectObjects()) {
     const d = obj instanceof L.PDFDict ? obj : obj instanceof L.PDFStream ? obj.dict : null;
     if (!d) continue;
-    if (d !== katalog && d.has(L.PDFName.of("Metadata"))) xmp++;
-    if (d.has(L.PDFName.of("PieceInfo"))) piece++;
+    if (d !== katalog && d.has(L.PDFName.of("Metadata"))) {
+      const inhalt = xmpAngaben(xmlVon(L, d.lookup(L.PDFName.of("Metadata"))));
+      xmp.push({ name: stelle(L, d, seiten, katalog), wert: inhalt.length ? inhalt.map((a) => `${a.name}: ${a.wert}`).join(" · ") : "XMP ohne lesbare Standardfelder" });
+    }
+    const pi = d.lookup(L.PDFName.of("PieceInfo"));
+    if (pi instanceof L.PDFDict) {
+      const programme = pi.entries().map(([k, v]) => {
+        const eintrag = doc.context.lookup(v);
+        const lm = eintrag instanceof L.PDFDict ? eintrag.lookup(L.PDFName.of("LastModified")) : undefined;
+        const datum = lm ? pdfDatum(textVon(L, lm)) : "";
+        return `${k.decodeText()}${datum ? ` (zuletzt geändert ${datum})` : ""}`;
+      });
+      piece.push({ name: stelle(L, d, seiten, katalog), wert: programme.join(", ") || "leer" });
+    }
   }
-  return { xmp, piece };
+  const sortiert = (l: Angabe[]) => l.sort((a, b) => (Number(/\d+/.exec(a.name)?.[0] ?? 1e9) - Number(/\d+/.exec(b.name)?.[0] ?? 1e9)) || a.name.localeCompare(b.name));
+  return { xmp: sortiert(xmp), piece: sortiert(piece) };
 }
 
 function analyse(L: PdfLib, doc: Doc): Befund {
@@ -88,18 +124,13 @@ function analyse(L: PdfLib, doc: Doc): Befund {
   }
   const meta = doc.catalog.lookup(L.PDFName.of("Metadata"));
   if (meta instanceof L.PDFRawStream || meta instanceof L.PDFStream) {
-    let xml = "";
-    try {
-      xml = new TextDecoder("utf-8").decode(meta instanceof L.PDFRawStream ? L.decodePDFRawStream(meta).decode() : meta.getContents());
-    } catch { /* nicht dekodierbar */ }
-    const f = xmpFund(xml, "pdf:xmp");
-    if (f.gruppe === "weitere") f.titel = "XMP-Metadaten (Autor, Titel, Programme …)";
-    f.hinweis = "Wird als Ganzes entfernt oder behalten. Enthält oft dieselben Angaben wie die Dokumentinfo.";
+    const f = xmpFund(xmlVon(L, meta), "pdf:xmp");
+    f.hinweis = `${NUR_GEMEINSAM} Enthält oft dieselben Angaben wie die Dokumentinfo.`;
     funde.push(f);
   }
   const neben = nebenMetadaten(L, doc);
-  if (neben.xmp) funde.push({ id: "pdf:xmp-neben", gruppe: "weitere", titel: "Weitere XMP-Metadaten (Seiten, Bilder)", wert: `${neben.xmp} Stelle${neben.xmp === 1 ? "" : "n"}`, behaltbar: true });
-  if (neben.piece) funde.push({ id: "pdf:pieceinfo", gruppe: "weitere", titel: "Programmdaten (z. B. Bearbeitungsstand aus Illustrator)", wert: `${neben.piece} Stelle${neben.piece === 1 ? "" : "n"}`, behaltbar: true });
+  if (neben.xmp.length) funde.push({ id: "pdf:xmp-neben", gruppe: "weitere", titel: "Weitere XMP-Metadaten (Seiten, Bilder)", wert: angabenText(neben.xmp), angaben: neben.xmp, behaltbar: true, hinweis: NUR_GEMEINSAM });
+  if (neben.piece.length) funde.push({ id: "pdf:pieceinfo", gruppe: "weitere", titel: "Programmdaten (Bearbeitungsstand, z. B. aus Illustrator)", wert: angabenText(neben.piece), angaben: neben.piece, behaltbar: true });
 
   // Kommentare (Anmerkungen) und Formularfelder – bleiben erhalten, werden nur angezeigt
   let anmerkungen = 0;
