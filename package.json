@@ -1,0 +1,27 @@
+{
+  "name": "metadaten",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Metadaten aus Office-Dateien, Fotos und PDFs entfernen – lokal im Browser (https://metadaten.dusberger.com)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/check-build.mjs",
+    "preview": "node tests/vercel-server.mjs",
+    "pretest": "npm run build",
+    "test": "node tests/alle.mjs"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "fflate": "^0.8.3",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "@vercel/routing-utils": "^6.6.1",
+    "playwright-core": "^1.65.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}

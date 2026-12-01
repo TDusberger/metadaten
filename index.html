@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Metadaten entfernen – Dusberger · Werkzeuge</title>
+    <meta name="description" content="Autor, Firma, Aufnahmeort, Kamera und Bearbeitungszeit aus Word-, Excel-, PowerPoint-Dateien, Fotos und PDFs entfernen – lokal im Browser, ohne Upload.">
+    <link rel="canonical" href="https://metadaten.dusberger.com/">
+    <link rel="preload" href="/src/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/src/fonts/space-grotesk-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#1f2a5c">
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <a class="springen" href="#haupt">Zum Inhalt springen</a>
+    <header class="leiste">
+      <div class="leiste__innen">
+        <a class="marke" href="https://www.dusberger.com">
+          <span class="marke__zeichen" aria-hidden="true">TD</span>
+          <span class="marke__name">Dusberger · Werkzeuge</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="haupt" id="haupt" tabindex="-1">
+      <div class="kopf">
+        <h1 class="kopf__titel">Metadaten entfernen</h1>
+        <p class="kopf__text">Autor, Firma, Aufnahmeort, Kamera, Bearbeitungszeit: versteckte Angaben in Office-Dateien, Fotos und PDFs finden und entfernen.</p>
+      </div>
+
+      <!-- Zustand a) leer -->
+      <section class="leer" id="leer" aria-label="Dateien auswählen">
+        <div class="ablage" id="ablage">
+          <span class="ablage__icon" aria-hidden="true">{{icon:hochladen}}</span>
+          <p class="ablage__titel">Dateien hierher ziehen oder auswählen</p>
+          <button type="button" class="knopf knopf--haupt" id="auswaehlen">Dateien auswählen</button>
+          <p class="ablage__klein">Mehrere Dateien auf einmal möglich</p>
+        </div>
+        <input type="file" id="dateiwahl" multiple hidden accept=".docx,.docm,.dotx,.dotm,.xlsx,.xlsm,.xltx,.xltm,.pptx,.pptm,.potx,.potm,.ppsx,.ppsm,.jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf">
+        <ul class="formate" aria-label="Unterstützte Formate">
+          <li class="etikett">Word</li><li class="etikett">Excel</li><li class="etikett">PowerPoint</li><li class="etikett">JPEG</li><li class="etikett">PNG</li><li class="etikett">WebP</li><li class="etikett">PDF</li>
+        </ul>
+        <p class="lokal">{{icon:schild}}<span>Ihre Dateien verlassen den Rechner nicht.</span></p>
+      </section>
+
+      <!-- Zustände b) Befund und c) Ergebnis -->
+      <section class="arbeit" id="arbeit" hidden aria-labelledby="arbeit-titel">
+        <div class="uebersicht">
+          <div class="uebersicht__kopf">
+            <h2 class="uebersicht__titel" id="arbeit-titel" tabindex="-1"></h2>
+            <div class="uebersicht__knoepfe">
+              <button type="button" class="knopf knopf--zweit" id="weitere">{{icon:plus}}<span>Weitere Dateien</span></button>
+              <button type="button" class="knopf knopf--zweit" id="zurueck" hidden>Auswahl ändern</button>
+              <button type="button" class="knopf knopf--zweit" id="neu">Neu beginnen</button>
+            </div>
+          </div>
+          <ul class="chips" id="chips"></ul>
+          <p class="hinweis-inhalt" id="hinweis-inhalt">{{icon:info}}<span>Sichtbarer Inhalt (z. B. Namen im Text) bleibt unverändert. Ohne weitere Auswahl wird alles entfernt.</span></p>
+        </div>
+        <ul class="karten" id="karten"></ul>
+      </section>
+    </main>
+
+    <div class="aktionsleiste" id="aktionsleiste" hidden>
+      <div class="aktionsleiste__innen">
+        <p class="aktionsleiste__text" id="leistentext"></p>
+        <button type="button" class="knopf knopf--haupt knopf--gross" id="hauptaktion"></button>
+      </div>
+    </div>
+
+    <footer class="fuss">
+      <div class="fuss__innen">
+        <p class="fuss__text">Verarbeitung lokal im Browser – keine Übertragung, kein Tracking.</p>
+        <nav class="fuss__nav" aria-label="Rechtliches">
+          <a href="https://www.dusberger.com/impressum/" target="_blank" rel="noopener">Impressum</a>
+          <a href="https://www.dusberger.com/datenschutz/" target="_blank" rel="noopener">Datenschutz</a>
+        </nav>
+      </div>
+      <div class="fuss__innen">
+        <details class="lizenzen" id="lizenzen">
+          <summary>Lizenzen der verwendeten Bibliotheken und Schriften</summary>
+          {{lizenzen}}
+        </details>
+      </div>
+    </footer>
+    <div class="sr-only" id="ansage" aria-live="polite"></div>
+  </body>
+</html>
