@@ -1,7 +1,7 @@
 // Oberfläche in Edge (headless) über den Vercel-nahen Testserver (Header aus vercel.json).
 // Ablauf leer → Befund → Ergebnis mit echten Klicks, Downloads je Datei und als ZIP; danach werden
 // die heruntergeladenen Dateien Byte für Byte geprüft. Außerdem: CSP-Verstöße, externe Anfragen,
-// Konsolenfehler, Kontrast hell/dunkel, Zielgrößen ≥ 44 px, kein waagerechter Überlauf,
+// Konsolenfehler, Kontrast, kein Dunkelmodus (dunkles System ändert keine Farbe), Zielgrößen ≥ 44 px, kein waagerechter Überlauf,
 // Screenshots 375/1280 px hell und dunkel nach tests/.tmp/screenshots.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -57,6 +57,13 @@ function farbenMessen() {
 function leuchtdichte(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+/** Läuft im Browser: berechnete Farben aller Elemente (Vergleich helles/dunkles System, wie dusberger-com). */
+function alleFarben() {
+  return [...document.querySelectorAll("body, body *")].map((e) => {
+    const cs = getComputedStyle(e);
+    return `${cs.color}|${cs.backgroundColor}|${cs.borderTopColor}|${cs.outlineColor}`;
+  });
 }
 export function kontrast(a, b) { const [h, d] = [leuchtdichte(a), leuchtdichte(b)].sort((x, y) => y - x); return (h + 0.05) / (d + 0.05); }
 
@@ -141,11 +148,11 @@ export async function ausfuehren() {
         const f = document.querySelector(".fuss"), r = f.getBoundingClientRect(), b = document.body.getBoundingClientRect();
         return { hg: getComputedStyle(f).backgroundColor, breite: r.width, seite: document.documentElement.clientWidth, innen: document.querySelector(".fuss__innen").getBoundingClientRect().width, haupt: document.querySelector(".haupt").getBoundingClientRect().width };
       });
-      g.pruefe("Fußzeile: dunkelblaues Band (#1F2A5C) über die volle Breite, Inhalt in Seitenbreite", band.hg === "rgb(31, 42, 92)" && Math.abs(band.breite - band.seite) < 1 && Math.abs(band.innen - band.haupt) < 1, JSON.stringify(band));
+      g.pruefe("Fußzeile: Petrol-Band (#0F3B3D) über die volle Breite, Inhalt in Seitenbreite", band.hg === "rgb(15, 59, 61)" && Math.abs(band.breite - band.seite) < 1 && Math.abs(band.innen - band.haupt) < 1, JSON.stringify(band));
       await page.locator("#lizenzen > summary").focus();
       await page.keyboard.press("Tab");
       const fokus = await page.evaluate(() => { const a = document.activeElement, s = getComputedStyle(a); const m = s.outlineColor.match(/\d+/g).map(Number); return { text: a.textContent.trim(), stil: s.outlineStyle, breite: parseFloat(s.outlineWidth), farbe: "#" + m.slice(0, 3).map((x) => x.toString(16).padStart(2, "0")).join("") }; });
-      g.pruefe("Fußzeile: Links mit sichtbarem Fokus (Rahmen ≥ 2 px, Kontrast zum Blau ≥ 3:1)", fokus.text === "Impressum" && fokus.stil !== "none" && fokus.breite >= 2 && kontrast(fokus.farbe, "#1f2a5c") >= 3, JSON.stringify(fokus));
+      g.pruefe("Fußzeile: Links mit sichtbarem Fokus (Rahmen ≥ 2 px, Kontrast zum Petrol ≥ 3:1)", fokus.text === "Impressum" && fokus.stil !== "none" && fokus.breite >= 2 && kontrast(fokus.farbe, "#0f3b3d") >= 3, JSON.stringify(fokus));
     }
     const schriften = await page.evaluate(async () => {
       await document.fonts.ready;
@@ -423,7 +430,8 @@ export async function ausfuehren() {
     await ctx.close();
 
     // ================= Darstellung 375/1280, hell/dunkel =================
-    g.abschnitt("Darstellung, Kontrast, Zielgrößen (375 und 1280 px, hell und dunkel)");
+    g.abschnitt("Darstellung, Kontrast, Zielgrößen (375 und 1280 px); dunkel eingestelltes System ändert nichts");
+    const hellFarben = {};
     for (const breite of [375, 1280]) {
       for (const schema of ["light", "dark"]) {
         const c = await browser.newContext({ viewport: { width: breite, height: 860 }, colorScheme: schema, acceptDownloads: true });
@@ -432,6 +440,16 @@ export async function ausfuehren() {
         await pg.goto(basis);
         const tag = `${breite}-${schema === "light" ? "hell" : "dunkel"}`;
         const pruefeZustand = async (zustand) => {
+          const farbenAlle = await pg.evaluate(alleFarben);
+          if (schema === "light") hellFarben[`${breite}-${zustand}`] = farbenAlle;
+          else {
+            const hell = hellFarben[`${breite}-${zustand}`] ?? [];
+            const aktiv = await pg.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
+            const farbschema = await pg.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+            const abweichend = farbenAlle.filter((f, i) => f !== hell[i]).length;
+            g.pruefe(`${tag} ${zustand}: System dunkel (prefers-color-scheme: dark aktiv), Seite bleibt hell – alle ${farbenAlle.length} Elemente mit denselben Farben, color-scheme „light“`,
+              aktiv && farbschema === "light" && farbenAlle.length === hell.length && abweichend === 0, `${abweichend} abweichend, ${farbenAlle.length}/${hell.length} Elemente, color-scheme ${farbschema}`);
+          }
           const ueberlauf = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
           const klein = await pg.evaluate(kleineZiele);
           const farben = await pg.evaluate(farbenMessen);

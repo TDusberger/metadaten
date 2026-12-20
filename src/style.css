@@ -1,5 +1,5 @@
-/* Metadaten entfernen – Gestaltung wie www.dusberger.com (Farben #1F2A5C / #F5A26B, Inter und
-   Source Serif 4 lokal, Dunkelmodus über prefers-color-scheme). Keine externen Ressourcen. */
+/* Metadaten entfernen – Gestaltung wie www.dusberger.com (Farben Petrol #0F3B3D / Kupfer #9A5414, Inter und
+   Source Serif 4 lokal, nur helles Farbschema). Keine externen Ressourcen. */
 
 /* ---------- Schriften (Lateinisch-Teilmenge, Fontsource 5.3.0, SIL OFL 1.1) ---------- */
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/inter-latin-400-normal.woff2") format("woff2"); }
@@ -9,93 +9,60 @@
 @font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 600; font-display: swap; src: url("./fonts/source-serif-4-latin-600-normal.woff2") format("woff2"); }
 
 :root {
-  --blau: #1f2a5c;
-  --blau-text: #c9cfe6;
+  /* Markenfarben wie www.dusberger.com (Petrol & Kupfer) */
+  --petrol: #0f3b3d;
+  --petrol-hover: #164c4e;
+  --petrol-text: #c3d5d3; /* heller Text auf Petrol (8:1) */
+  --kupfer: #9a5414; /* Akzent auf hellem Grund (5,3:1) */
+  --kupfer-hell: #e8b98a; /* Akzent auf Petrol (6,9:1) */
   --fuss-text: #ffffff;
-  --fuss-link: #e4e8f7;
-  --orange: #f5a26b;
+  --fuss-link: #c3d5d3;
   --weiss: #ffffff;
 
-  --hg: #f4f5f9;
+  --hg: #f4f6f5;
   --flaeche: #ffffff;
-  --flaeche-2: #f7f8fb;
-  --text: #1a1f36;
-  --text-leise: #4a5170;
-  --text-fuss: #5f6780;
-  --linie: #e2e5ef;
-  --rand: #dce0ec;
-  --akzent: #c2410c;
-  --link: #1f2a5c;
-  --icon-hg: #e8ebf6;
-  --icon: #1f2a5c;
-  --knopf-hg: #1f2a5c;
-  --knopf-hg-hover: #2c3a78;
+  --flaeche-2: #f8faf9;
+  --text: #1b2423;
+  --text-leise: #55625f;
+  --text-fuss: #55625f;
+  --linie: #d5dedb;
+  --rand: #d5dedb;
+  --akzent: #9a5414;
+  --link: #0f3b3d;
+  --icon-hg: #e3ecea;
+  --icon: #0f3b3d;
+  --knopf-hg: #0f3b3d;
+  --knopf-hg-hover: #164c4e;
   --knopf-text: #ffffff;
   --zweit-hg: #ffffff;
-  --zweit-rand: #b6bdd1;
-  --zweit-text: #1f2a5c;
-  --gruen-hg: #e7f4ee;
-  --gruen-text: #1d6b4f;
-  --gruen-rand: #8ccbb0;
-  --grau-hg: #eceef3;
-  --grau-text: #4a5170;
-  --orange-hg: #f5a26b;
-  --orange-text: #1f2a5c;
-  --ort-hg: #fdeee4;
-  --ort-rand: #c2410c;
-  --ort-text: #8a2c06;
+  --zweit-rand: #a9bab6;
+  --zweit-text: #0f3b3d;
+  /* Statusfarben bedeutungsgleich: grün = ok, gelb = Warnung/auffällig, rot = deutlich/Ort */
+  --gruen-hg: #e8f4ea;
+  --gruen-text: #23683a;
+  --gruen-rand: #93c9a0;
+  --grau-hg: #e9efed;
+  --grau-text: #55625f;
+  --kupfer-flaeche: #e8b98a;
+  --kupfer-flaeche-text: #0f3b3d;
+  --ort-hg: #fdecea;
+  --ort-rand: #b42318;
+  --ort-text: #8f1d14;
   --gelb-hg: #fff6d6;
   --gelb-rand: #e0b53a;
   --gelb-text: #3d3000;
-  --auswahl-hg: #1f2a5c;
+  --auswahl-hg: #0f3b3d;
   --auswahl-text: #ffffff;
-  --fokus: #c2410c;
-  --schatten: 0 10px 30px rgb(20 25 60 / 0.1);
-  --leiste-schatten: 0 -8px 24px rgb(20 25 60 / 0.12);
+  --fokus: #9a5414;
+  --schatten: 0 10px 30px rgb(15 40 40 / 0.1);
+  --leiste-schatten: 0 -8px 24px rgb(15 40 40 / 0.12);
 
   --schrift: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --schrift-titel: "Source Serif 4", Georgia, "Times New Roman", serif;
   --breite: 960px;
   --rand-aussen: clamp(1rem, 4vw, 1.5rem);
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --hg: #0e1224;
-    --flaeche: #171d38;
-    --flaeche-2: #1b2242;
-    --text: #e8eaf4;
-    --text-leise: #b3b9d3;
-    --text-fuss: #a6adc9;
-    --linie: #2a3259;
-    --rand: #2f3866;
-    --akzent: #f5a26b;
-    --link: #c9cfe6;
-    --icon-hg: #262f60;
-    --icon: #dce0f2;
-    --knopf-hg: #34428a;
-    --knopf-hg-hover: #4252a3;
-    --zweit-hg: #171d38;
-    --zweit-rand: #4a5590;
-    --zweit-text: #dce0f2;
-    --gruen-hg: #163a2d;
-    --gruen-text: #8fdcb7;
-    --gruen-rand: #2f7a5c;
-    --grau-hg: #262d4f;
-    --grau-text: #c3c8dd;
-    --ort-hg: #3d2416;
-    --ort-rand: #f5a26b;
-    --ort-text: #ffd9c2;
-    --gelb-hg: #3a3014;
-    --gelb-rand: #a8892a;
-    --gelb-text: #f6ebc4;
-    --auswahl-hg: #c9cfe6;
-    --auswahl-text: #0e1224;
-    --fokus: #f5a26b;
-    --schatten: 0 10px 30px rgb(0 0 0 / 0.4);
-    --leiste-schatten: 0 -8px 24px rgb(0 0 0 / 0.5);
-  }
+  /* Bewusst kein Dunkelmodus – wie www.dusberger.com */
+  color-scheme: light;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -129,14 +96,14 @@ a:hover { color: var(--akzent); }
 }
 
 /* ---------- Kopfleiste ---------- */
-.leiste { background: var(--blau); color: var(--weiss); --fokus: var(--orange); }
+.leiste { background: var(--petrol); color: var(--weiss); --fokus: var(--kupfer-hell); }
 .leiste__innen { padding-block: 14px; display: flex; align-items: center; }
 .marke { display: flex; align-items: center; gap: 12px; min-height: 44px; color: var(--weiss); text-decoration: none; }
 .marke:hover { color: var(--weiss); }
 .marke__zeichen {
   flex: none; display: flex; align-items: center; justify-content: center;
   width: 40px; height: 40px; border-radius: 10px;
-  background: var(--weiss); color: var(--blau);
+  background: var(--weiss); color: var(--petrol);
   font-family: var(--schrift-titel); font-weight: 600; font-size: 18px;
 }
 .marke__name { font-family: var(--schrift-titel); font-weight: 600; font-size: 20px; letter-spacing: -0.01em; }
@@ -228,7 +195,7 @@ a:hover { color: var(--akzent); }
 
 .status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1.35; white-space: nowrap; }
 .status .icon { width: 0.95rem; height: 0.95rem; }
-.status--orange { background: var(--orange-hg); color: var(--orange-text); }
+.status--orange { background: var(--kupfer-flaeche); color: var(--kupfer-flaeche-text); }
 .status--gruen { background: var(--gruen-hg); color: var(--gruen-text); }
 .status--grau { background: var(--grau-hg); color: var(--grau-text); }
 
@@ -308,19 +275,19 @@ a:hover { color: var(--akzent); }
 .aktionsleiste__text { margin: 0; font-size: 14px; color: var(--text-leise); }
 
 /* ---------- Fußzeile ---------- */
-/* Dunkelblaues Band wie die Kopfleiste (in beiden Farbschemata). Ist die feste Aktionsleiste
+/* Petrol-Band wie die Kopfleiste. Ist die feste Aktionsleiste
    sichtbar, reicht das Band unter ihr weiter (Höhe aus main.ts gemessen) – kein grauer Streifen,
    und am Seitenende liegt die Fußzeile vollständig über der Leiste. */
-.fuss { margin-top: 24px; background: var(--blau); color: var(--fuss-text); --fokus: var(--orange); }
+.fuss { margin-top: 24px; background: var(--petrol); color: var(--fuss-text); --fokus: var(--kupfer-hell); }
 body.mit-leiste .fuss { padding-bottom: var(--leiste-hoehe, 96px); }
 .fuss__innen { padding-block: 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 0 24px; font-size: 15px; }
 .fuss__links { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .fuss__text { margin: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; color: var(--fuss-text); }
-.fuss__text .icon { color: var(--orange); }
+.fuss__text .icon { color: var(--kupfer-hell); }
 .fuss__nav { flex: none; display: flex; flex-wrap: wrap; gap: 4px; margin-right: -12px; }
 .fuss__nav a, .lizenzen summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--fuss-link); text-decoration: underline; text-underline-offset: 0.18em; }
 .fuss__nav a { padding: 0 12px; }
-.fuss__nav a:hover, .lizenzen summary:hover { color: var(--orange); }
+.fuss__nav a:hover, .lizenzen summary:hover { color: var(--kupfer-hell); }
 .lizenzen summary { width: fit-content; min-width: 44px; padding-right: 4px; font-size: 14px; cursor: pointer; }
 .lizenzliste { margin: 4px 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; color: var(--fuss-text); }
 .lizenztext { max-height: 220px; overflow: auto; margin: 6px 0 0; padding: 10px; white-space: pre-wrap; font-size: 12px; line-height: 1.45; background: var(--flaeche-2); color: var(--text); border: 1px solid var(--linie); border-radius: 8px; }

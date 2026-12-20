@@ -64,6 +64,14 @@ for (const d of dateien) if (d.split("/").pop() === ".htaccess") fehler(`${d}: .
 for (const d of dateien) if (/space-?grotesk/i.test(d)) fehler(`${d}: Space-Grotesk-Datei in dist`);
 for (const d of dateien.filter((d) => /\.(html|css|js)$/.test(d))) if (/space.?grotesk/i.test(text(d))) fehler(`${d}: Verweis auf Space Grotesk`);
 for (const s of ["source-serif-4-latin-400-normal", "source-serif-4-latin-600-normal"]) if (!dateien.some((d) => d.startsWith(`assets/${s}`) && d.endsWith(".woff2"))) fehler(`Schrift fehlt in dist/assets: ${s}.woff2`);
+// Farben wie www.dusberger.com: nur helles Schema (kein Dunkelmodus), Petrol als Themenfarbe
+for (const d of dateien.filter((d) => /\.css$/.test(d))) {
+  const s = text(d);
+  if (/prefers-color-scheme/.test(s)) fehler(`${d}: enthält prefers-color-scheme (kein Dunkelmodus vorgesehen)`);
+  if (!/color-scheme:\s*light\s*[;}]/.test(s)) fehler(`${d}: color-scheme: light fehlt`);
+}
+if (!/<meta name="color-scheme" content="light">/.test(html)) fehler("index.html: <meta name=\"color-scheme\" content=\"light\"> fehlt");
+if (!/<meta name="theme-color" content="#0f3b3d">/i.test(html)) fehler("index.html: theme-color ist nicht Petrol #0f3b3d");
 
 const kb = Math.round(dateien.reduce((s, d) => s + statSync(join(OUT, d)).size, 0) / 1024);
 if (probleme.length) {
