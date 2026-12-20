@@ -70,10 +70,13 @@
         <div class="fuss__links">
           <p class="fuss__copy">© {{jahr}} Thorsten Dusberger</p>
           <p class="fuss__text">{{icon:schloss}}<span>Verarbeitung lokal im Browser – keine Übertragung, kein Tracking.</span></p>
-          <details class="lizenzen" id="lizenzen">
-            <summary>Lizenzen</summary>
-            {{lizenzen}}
-          </details>
+          <div class="fuss__offen">
+            <details class="lizenzen" id="lizenzen">
+              <summary>Lizenzen</summary>
+              {{lizenzen}}
+            </details>
+            {{quellcode}}
+          </div>
         </div>
         <nav class="fuss__nav" aria-label="Rechtliches">
           <a href="https://www.dusberger.com/impressum/" target="_blank" rel="noopener">Impressum</a>

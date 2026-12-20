@@ -4,7 +4,7 @@
 // Vite) – keine Browser-APIs, nichts wird zur Laufzeit nachgeladen.
 // Teil des Moduls gemeinsam/kopf (siehe LIESMICH.md). Alle Klassen beginnen mit „dk-“, damit sie
 // nicht mit den Klassen der Werkzeuge zusammenstoßen.
-import { appText, kategorienMitApps, type KategorieMitApps } from "./apps.ts";
+import { appText, kategorienMitApps, quellcodeVon, type KategorieMitApps } from "./apps.ts";
 import { KOPF_TEXTE, STARTSEITE_URL, type Sprache } from "./texte.ts";
 
 export interface KopfOptionen {
@@ -102,6 +102,14 @@ function kategorieHtml(k: KategorieMitApps, o: KopfOptionen, mitText: boolean): 
             <p class="dk-menue__kategoriename">${esc(k.kategorie.name[o.sprache])}</p>
             <ul class="dk-menue__liste">${[...live, ...bald].join("")}</ul>
           </div>`;
+}
+
+/**
+ * Link „Quellcode (MIT)“ auf das öffentliche Repository eines Werkzeugs (für die Fußzeile), Adresse aus
+ * apps.ts; öffnet im selben Tab. Die Gestaltung übernimmt die Seite (Klasse frei wählbar).
+ */
+export function quellcodeLinkHtml(id: string, klasse = "fuss__quellcode", sprache: Sprache = "de"): string {
+  return `<a class="${esc(klasse)}" href="${esc(quellcodeVon(id))}" rel="noopener">${esc(KOPF_TEXTE[sprache].quellcode)}</a>`;
 }
 
 /**

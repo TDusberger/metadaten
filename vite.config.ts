@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { icon, type IconName } from "./src/icons.ts";
 // Gemeinsame Kopfleiste (Kopie aus dusberger-com, nicht von Hand ändern – siehe src/gemeinsam/kopf/LIESMICH.md)
-import { kopfHtml } from "./src/gemeinsam/kopf/kopf.ts";
+import { kopfHtml, quellcodeLinkHtml } from "./src/gemeinsam/kopf/kopf.ts";
 
 const WURZEL = import.meta.dirname;
 
@@ -44,6 +44,7 @@ function platzhalter(): Plugin {
           if (k === "lizenzen") return lizenzenHtml();
           if (k === "kopf") return kopfHtml({ sprache: "de", aktuell: "metadaten" });
           if (k === "jahr") return String(new Date().getFullYear());
+          if (k === "quellcode") return quellcodeLinkHtml("metadaten");
           if (k.startsWith("icon:")) return icon(k.slice(5) as IconName);
           throw new Error(`Unbekannter Platzhalter ${m} in index.html`);
         }),

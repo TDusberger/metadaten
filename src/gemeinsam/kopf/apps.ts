@@ -11,6 +11,8 @@
 // - url: volle https-Adresse des Werkzeugs (eigenes Vercel-Projekt auf eigener Subdomain). Noch
 //   unbekannte Adressen: PLATZHALTER_URL – ein live-Werkzeug mit Platzhalter bricht den Build ab
 //   (scripts/check-build.mjs).
+// - quellcode: öffentliches Repository (MIT-Lizenz) – nur bei quelloffenen Werkzeugen; die Fußzeile
+//   des Werkzeugs verlinkt es als „Quellcode (MIT)“ (quellcodeLinkHtml in kopf.ts).
 // - en: Name und Kurzbeschreibung für die englische Fassung (/en/). Die Werkzeuge selbst gibt es
 //   nur auf Deutsch; die englische Seite zeigt dazu das Etikett „German only“.
 import type { Sprache } from "./texte.ts";
@@ -38,6 +40,8 @@ export interface App {
   en: { name: string; kurzbeschreibung: string };
   url: string;
   status: AppStatus;
+  /** Öffentliches Repository des Werkzeugs (MIT-Lizenz), z. B. https://github.com/TDusberger/metadaten. */
+  quellcode?: string;
 }
 
 /** Markiert eine noch nicht festgelegte Adresse. */
@@ -52,6 +56,7 @@ export const APPS: App[] = [
     en: { name: "PDF to image", kurzbeschreibung: "Copy or save PDF pages as images." },
     url: "https://pdf.dusberger.com",
     status: "live",
+    quellcode: "https://github.com/TDusberger/pdf-zu-bild",
   },
   {
     id: "unterschrift",
@@ -79,6 +84,7 @@ export const APPS: App[] = [
     en: { name: "Remove metadata", kurzbeschreibung: "Remove author, GPS and other hidden data from files." },
     url: "https://metadaten.dusberger.com",
     status: "live",
+    quellcode: "https://github.com/TDusberger/metadaten",
   },
   {
     id: "anonym",
@@ -97,6 +103,7 @@ export const APPS: App[] = [
     en: { name: "AI trace check", kurzbeschreibung: "Check Office and PDF files for traces of AI tools." },
     url: "https://ki-spuren.dusberger.com",
     status: "live",
+    quellcode: "https://github.com/TDusberger/ki-spuren",
   },
   {
     id: "screen-recorder",
@@ -106,6 +113,7 @@ export const APPS: App[] = [
     en: { name: "Screen recorder", kurzbeschreibung: "Record your screen and save it as MP4." },
     url: "https://screenrecorder.dusberger.com",
     status: "live",
+    quellcode: "https://github.com/TDusberger/screen-recorder",
   },
   {
     id: "video",
@@ -178,6 +186,14 @@ export function kategorienMitApps(apps: readonly App[] = APPS): KategorieMitApps
 /** Kategorien für die Seite: nur solche mit mindestens einem fertigen Werkzeug. */
 export function kategorienSeite(apps: readonly App[] = APPS): KategorieMitApps[] {
   return kategorienMitApps(apps).filter((k) => k.live.length > 0);
+}
+
+/** Öffentliches Repository eines Werkzeugs; Fehler, wenn keins eingetragen ist (Build bricht ab). */
+export function quellcodeVon(id: string, apps: readonly App[] = APPS): string {
+  const app = apps.find((a) => a.id === id);
+  if (!app?.quellcode) throw new Error(`apps.ts: kein Feld „quellcode“ für „${id}“`);
+  if (!/^https:\/\/github\.com\/TDusberger\/[a-z0-9-]+$/.test(app.quellcode)) throw new Error(`apps.ts: „quellcode“ von „${id}“ ist keine Repo-Adresse`);
+  return app.quellcode;
 }
 
 /** Name und Kurzbeschreibung in der gewünschten Sprache. */

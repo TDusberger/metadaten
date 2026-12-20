@@ -1,5 +1,7 @@
 # Metadaten entfernen
 
+Zum Ausprobieren: [metadaten.dusberger.com](https://metadaten.dusberger.com) – weitere Werkzeuge finden Sie auf [www.dusberger.com](https://www.dusberger.com).
+
 Web-Werkzeug für **https://metadaten.dusberger.com**, Teil der Werkzeugsammlung auf www.dusberger.com.
 Es findet versteckte Angaben in Office-Dateien, Fotos und PDFs (Autor, Firma, Aufnahmeort, Kamera,
 Bearbeitungszeit …), zeigt sie verständlich an und entfernt sie. Wahlweise bleiben sie erhalten oder

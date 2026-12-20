@@ -34,6 +34,7 @@ const text = (d) => readFileSync(join(OUT, d), "utf8");
 const ERLAUBTE_LINKS = [
   ...["/", "/#werkzeuge", "/#ueber", "/#kontakt", "/impressum/", "/datenschutz/"].map((p) => STARTSEITE_URL + p),
   ...liveApps().map((a) => a.url),
+  ...liveApps().flatMap((a) => (a.quellcode ? [a.quellcode] : [])),
 ];
 
 for (const d of dateien.filter((d) => /\.(html|css)$/.test(d))) {

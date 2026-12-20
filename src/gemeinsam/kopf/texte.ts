@@ -25,6 +25,8 @@ export const KOPF_TEXTE = {
     kontaktKurz: "Kontakt",
     bald: "Bald",
     nachOben: "Nach oben",
+    /** Link in der Fußzeile der Werkzeuge auf ihr öffentliches Repository. */
+    quellcode: "Quellcode (MIT)",
     /** Kennzeichnung des gerade geöffneten Werkzeugs im Menü. */
     aktuell: "geöffnet",
     /** Etikett an jedem Werkzeug (nur englische Fassung). */
@@ -48,6 +50,7 @@ export const KOPF_TEXTE = {
     kontaktKurz: "Contact",
     bald: "Coming soon",
     nachOben: "Back to top",
+    quellcode: "Source code (MIT)",
     aktuell: "open",
     nurDeutsch: "German only",
     andereSprache: "Deutsch",

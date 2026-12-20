@@ -17,9 +17,9 @@ alle vier Kopien gleich der Quelle sind. In den Werkzeugen danach `npm test` und
 
 | Datei | Inhalt |
 |---|---|
-| `apps.ts` | Kategorien und Werkzeuge (Name, Kurzbeschreibung DE/EN, Adresse, Status) |
+| `apps.ts` | Kategorien und Werkzeuge (Name, Kurzbeschreibung DE/EN, Adresse, Status, bei quelloffenen Werkzeugen `quellcode` = öffentliches Repository) |
 | `texte.ts` | Texte der Kopfleiste (DE/EN), Adresse der Startseite |
-| `kopf.ts` | `kopfHtml(optionen)` – fertiges HTML, beim Build erzeugt (Node oder Vite) |
+| `kopf.ts` | `kopfHtml(optionen)` – fertiges HTML, beim Build erzeugt (Node oder Vite); `quellcodeLinkHtml(id)` – Fußzeilen-Link „Quellcode (MIT)“ auf das Repository aus `apps.ts` (selber Tab, `rel="noopener"`) |
 | `kopf.css` | Gestaltung; alle Klassen und Variablen mit `dk-`; Standard dunkel, `data-farbschema="hell"` hell |
 | `kopf-verhalten.ts` | `kopfStarten()` – Menüs, Hell/Dunkel, mitlaufende Kopfleiste und Knopf „Nach oben“ im Browser (nur löschbare TS-Syntax) |
 | `farbschema.js` | synchron im `<head>` vor dem CSS: gespeicherte Wahl setzen, Klasse `js` |
