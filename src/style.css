@@ -128,7 +128,9 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0;
+  /* Fußzeile bei kurzem Inhalt am unteren Fensterrand (Inhalt .haupt mit flex: 1); svh: ohne Sprung bei ein- und ausfahrender Browserleiste */
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   background: var(--hg);
@@ -317,7 +319,8 @@ a:hover { color: var(--link-hover); }
 .ergebnis-hinweis { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--gelb-text); background: var(--gelb-hg); border: 1px solid var(--gelb-rand); border-radius: 10px; padding: 10px 12px; }
 
 /* ---------- Feste Leiste unten ---------- */
-/* z-index unter der Kopfleiste (5, Aufklappmenü darin) und dem Vollbild-Menü (20) der gemeinsamen Kopfleiste */
+/* z-index 4: unter dem Knopf „Nach oben“ (14), der mitlaufenden Kopfleiste (15, Aufklappmenü darin) und dem
+   Vollbild-Menü (20) der gemeinsamen Kopfleiste. data-kopf-unten (index.html): Der Knopf „Nach oben“ sitzt darüber. */
 .aktionsleiste { position: fixed; inset: auto 0 0 0; z-index: 4; background: var(--flaeche); border-top: 1px solid var(--rand); box-shadow: var(--leiste-schatten); }
 .aktionsleiste__innen { padding-block: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .aktionsleiste__text { margin: 0; font-size: 14px; color: var(--text-leise); }

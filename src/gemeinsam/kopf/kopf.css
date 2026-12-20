@@ -15,6 +15,9 @@
   --dk-schalter-an-text: #ffffff;
   --dk-schalter-aus-text: #0f3b3d;
   --dk-fokus: #9a5414;
+  --dk-trennlinie: rgb(15 59 61 / 0.18);
+  --dk-oben-hg: #0f3b3d;
+  --dk-oben-text: #ffffff;
 }
 /* Dunkles Schema – Standard, solange nicht „hell“ gewählt ist */
 :root:not([data-farbschema="hell"]) {
@@ -26,6 +29,9 @@
   --dk-schalter-an-text: #0f3b3d;
   --dk-schalter-aus-text: #c3d5d3;
   --dk-fokus: #e8b98a;
+  --dk-trennlinie: rgb(195 213 211 / 0.22);
+  --dk-oben-hg: #e8b98a;
+  --dk-oben-text: #0f3b3d;
 }
 
 .dk-kopf,
@@ -36,6 +42,8 @@
   --dk-nacht: #061718;
   --dk-nacht-leise: #a8bcb8;
   --dk-nacht-bald: #8fa9a4;
+  /* Geplante Werkzeuge: neutrales Grau ohne Grünstich (Menüs sind immer dunkel) */
+  --dk-grau-bald: #8e9291;
   --dk-schrift: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --dk-schrift-titel: "Source Serif 4", Georgia, "Times New Roman", serif;
   font-family: var(--dk-schrift);
@@ -58,6 +66,15 @@ html.dk-menue-offen { overflow: hidden; }
 /* ---------- Kopfleiste ---------- */
 .dk-kopf { position: relative; z-index: 5; background: var(--dk-kopf-hg); color: var(--dk-kopf-text); }
 .dk-kopf--szene { position: absolute; top: 0; left: 0; right: 0; background: transparent; }
+/* Mitlaufende Kopfleiste (nur mit JavaScript; ohne JS bleibt sie normal oben):
+   - in den Seitenfluss eingebettet: position sticky – kein Layout-Sprung beim Ein-/Ausblenden;
+   - über der Nachtszene der Startseite: fixed (lag ohnehin über der Szene, ganz oben transparent).
+   kopf-verhalten.ts setzt dk-kopf--abgesetzt (gescrollt: deckend + Trennlinie) und
+   dk-kopf--versteckt (beim Herunterscrollen nach oben aus dem Bild). */
+html.js .dk-kopf { position: sticky; top: 0; z-index: 15; transition: transform 0.25s ease, background-color 0.2s ease; }
+html.js .dk-kopf--szene { position: fixed; }
+html.js .dk-kopf--abgesetzt { background: var(--dk-kopf-hg); box-shadow: 0 1px 0 var(--dk-trennlinie); }
+html.js .dk-kopf--versteckt { transform: translateY(-100%); box-shadow: none; }
 .dk-kopf__innen {
   width: 100%;
   max-width: var(--dk-breite, clamp(960px, 62vw, 1600px));
@@ -82,7 +99,21 @@ html.dk-menue-offen { overflow: hidden; }
   background: var(--dk-petrol);
 }
 .dk-marke__logo { display: block; width: 30px; height: 30px; }
-.dk-marke__name { font-family: var(--dk-schrift-titel); font-weight: 600; font-size: 20px; line-height: 1.2; }
+.dk-marke__name { font-family: var(--dk-schrift-titel); font-weight: 600; font-size: 20px; line-height: 1.2; white-space: nowrap; }
+/* Unter 430 px nur „Dusberger“; „ · Werkzeuge“ bleibt für Screenreader im Linknamen */
+@media (max-width: 429.98px) {
+  .dk-marke__zusatz {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+}
 
 .dk-kopf__nav { display: flex; gap: 8px; align-items: center; }
 .dk-pill {
@@ -146,7 +177,6 @@ html.dk-menue-offen { overflow: hidden; }
   html.js .dk-menueknopf { display: inline-flex; }
   html.js .dk-kopf__innen { flex-wrap: nowrap; }
   html.js .dk-marke { min-width: 0; }
-  html.js .dk-marke__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 /* ---------- Aufklappmenü „Werkzeuge“ (immer dunkel wie im Entwurf) ---------- */
@@ -159,7 +189,7 @@ html.dk-menue-offen { overflow: hidden; }
   width: min(calc(100% - 2 * var(--dk-rand, clamp(20px, 4vw, 48px))), clamp(1100px, 70vw, 1800px));
   padding: clamp(24px, 2vw, 48px);
   border-radius: 18px;
-  background: rgb(6 23 24 / 0.97);
+  background: #061718; /* vollständig deckend */
   border: 1px solid rgb(195 213 211 / 0.18);
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
   color: var(--dk-weiss);
@@ -188,7 +218,9 @@ html.dk-menue-offen { overflow: hidden; }
 .dk-menue__etikett,
 .dk-menue__aktuell { margin-left: 6px; padding: 1px 8px; border: 1px solid rgb(195 213 211 / 0.35); border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--dk-nacht-leise); white-space: nowrap; }
 .dk-menue__aktuell { border-color: var(--dk-kupfer-hell); color: var(--dk-kupfer-hell); }
-.dk-menue__bald { font-size: 15px; color: var(--dk-nacht-bald); }
+/* Geplante Werkzeuge: neutrales Grau, kleiner als fertige Werkzeuge, kein Link, kein Hover */
+.dk-menue__bald { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 15px; font-weight: 400; color: var(--dk-grau-bald); }
+.dk-menue__baldetikett { padding: 0 7px; border: 1px solid currentColor; border-radius: 999px; font-size: 12px; line-height: 1.5; font-weight: 500; white-space: nowrap; }
 
 /* ---------- Vollbild-Menü (unter 1000 px, immer dunkel) ---------- */
 .dk-vollmenue {
@@ -215,12 +247,10 @@ html.dk-menue-offen { overflow: hidden; }
 .dk-vollmenue__kopf { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .dk-vollmenue__marke {
   min-width: 0;
-  overflow: hidden;
   font-family: var(--dk-schrift-titel);
   font-weight: 600;
   font-size: clamp(16px, 4.4vw, 20px);
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 .dk-vollmenue__einstellungen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .dk-vollmenue__sprache,
@@ -252,9 +282,37 @@ html.dk-menue-offen { overflow: hidden; }
 .dk-vollmenue__kategorien { flex: 999 1 560px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 32px 28px; }
 .dk-vollmenue .dk-menue__link { padding: 6px 12px; min-height: 44px; justify-content: center; }
 .dk-vollmenue .dk-menue__name { font-size: 19px; font-weight: 400; }
-.dk-vollmenue .dk-menue__bald { font-size: 17px; }
+.dk-vollmenue .dk-menue__bald { font-size: 15px; }
 .dk-vollmenue__lokal { margin: auto 0 0; font-size: 14px; color: var(--dk-nacht-bald); }
+
+/* ---------- Knopf „Nach oben“ (erscheint nach mehr als einer Fensterhöhe Scrollweg) ----------
+   Abstand nach unten: kopf-verhalten.ts setzt --dk-unten-belegt auf die Höhe sichtbarer Leisten am
+   unteren Rand (Elemente mit dem Attribut data-kopf-unten, z. B. die Aktionsleiste von metadaten). */
+.dk-nach-oben {
+  position: fixed;
+  z-index: 14;
+  right: max(16px, calc(env(safe-area-inset-right, 0px) + 16px));
+  bottom: calc(max(16px, env(safe-area-inset-bottom, 0px) + 16px) + var(--dk-unten-belegt, 0px));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dk-oben-hg);
+  color: var(--dk-oben-text);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}
+.dk-nach-oben[hidden] { display: none; }
+.dk-nach-oben:hover { filter: brightness(1.08); }
+.dk-nach-oben:focus-visible { outline: 2px solid var(--dk-fokus); outline-offset: 3px; }
+.dk-icon--hoch { width: 22px; height: 22px; }
+html.dk-menue-offen .dk-nach-oben { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .dk-icon--winkel { transition: none; }
+  html.js .dk-kopf { transition: none; }
 }

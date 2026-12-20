@@ -24,6 +24,7 @@ export const KOPF_TEXTE = {
     ueber: "Über mich",
     kontaktKurz: "Kontakt",
     bald: "Bald",
+    nachOben: "Nach oben",
     /** Kennzeichnung des gerade geöffneten Werkzeugs im Menü. */
     aktuell: "geöffnet",
     /** Etikett an jedem Werkzeug (nur englische Fassung). */
@@ -46,6 +47,7 @@ export const KOPF_TEXTE = {
     ueber: "About me",
     kontaktKurz: "Contact",
     bald: "Coming soon",
+    nachOben: "Back to top",
     aktuell: "open",
     nurDeutsch: "German only",
     andereSprache: "Deutsch",

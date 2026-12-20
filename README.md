@@ -76,7 +76,8 @@ src/icons.ts          Symbole (Inline-SVG)
 src/style.css         Gestaltung wie www.dusberger.com (Petrol & Kupfer, Standard dunkel, hell über den Schalter,
                       Breite bis 1600 px), Schriften lokal (src/fonts); bindet src/gemeinsam/kopf/kopf.css ein
 src/gemeinsam/kopf/   Gemeinsame Kopfleiste aller Seiten (Logo, „Werkzeuge ▾“, Über mich, Kontakt, Hell/Dunkel,
-                      Vollbild-Menü unter 1000 px). Kopie aus dusberger-com („npm run kopf-verteilen“) –
+                      Vollbild-Menü unter 1000 px; mitlaufend; Knopf „Nach oben“, der über Leisten mit dem
+                      Attribut data-kopf-unten sitzt – hier die Aktionsleiste). Kopie aus dusberger-com („npm run kopf-verteilen“) –
                       hier NICHT ändern; PRUEFSUMME.txt wird in npm test und im Build geprüft
 public/farbschema.js  = src/gemeinsam/kopf/farbschema.js (byte-gleich): setzt die gespeicherte Wahl vor dem CSS
                       (kein Aufblitzen; eigene Datei wegen CSP); ohne Wahl gilt dunkel
@@ -100,7 +101,7 @@ npm run preview    # dist/ mit den Headern aus vercel.json: http://127.0.0.1:417
 npm test           # baut und führt alle Tests aus
 ```
 
-`npm test` (Windows, Microsoft Edge und Microsoft Office erforderlich) hat fünf Gruppen:
+`npm test` (Windows, Microsoft Edge und Microsoft Office erforderlich) hat sechs Gruppen:
 
 - **vercel.json:** Build-Einstellungen, CSP, Sicherheits-Header und Cache-Regeln für jede Datei in
   `dist/`, übersetzt mit `@vercel/routing-utils`.
@@ -121,6 +122,13 @@ npm test           # baut und führt alle Tests aus
   ≥ 44 px, kein Überlauf bei 375–3840 px; Standard dunkel unabhängig vom System (vollständig, Kontrast in
   beiden Schemata, auch mit geöffneten Menüs), Schalter Hell/Dunkel mit localStorage, kein Aufblitzen,
   ohne JavaScript dunkel, Logo, Fokusring, Fußzeile. Screenshots unter `tests/.tmp/screenshots`.
+- **Feinheiten (Auftrag 08, `tests/feinheiten.test.mjs`):** Fußzeile bei kurzem Inhalt am unteren
+  Fensterrand, bei langem am Seitenende; mitlaufende Kopfleiste mit Ergebnis aus 14 Testdateien (aus- und
+  eingeblendet, deckend mit Trennlinie, bleibt bei offenem Menü und bei Fokus, kein Layout-Sprung);
+  Knopf „Nach oben“ über der Aktionsleiste (Unterkante ≤ Oberkante der Leiste, auch bei 390 × 844),
+  Schwellwert, Fokus auf den Logo-Link, Kontrast; Stapelreihenfolge Aktionsleiste (4) < Knopf (14) <
+  Kopfleiste (15) < Vollbild-Menü (20); reduced motion, ohne JavaScript nicht fixiert; Aufklappmenü
+  deckend; Name unter 430 px ohne Abschneiden; geplante Werkzeuge neutral grau.
 - **Office per COM** (`tests/office.ps1`): Word, Excel und PowerPoint öffnen Originale und Ausgaben
   unsichtbar und schreibgeschützt. Geprüft werden Kommentare, Änderungen, Autoren und sichtbarer
   Text. Beschädigte Dateien dienen als Gegenprobe. Ohne Office: `METADATEN_OHNE_OFFICE=1` überspringt

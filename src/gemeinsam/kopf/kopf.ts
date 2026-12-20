@@ -30,6 +30,7 @@ export function esc(s: string): string {
 const PFADE = {
   winkel: '<path d="M6 9l6 6 6-6"/>',
   mond: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  hoch: '<path d="M12 19V5M5 12l7-7 7 7"/>',
   sonne: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
 } as const;
 
@@ -68,6 +69,16 @@ function sprachKnoepfe(o: KopfOptionen): string {
           </nav>`;
 }
 
+/**
+ * Schriftzug „Dusberger · Werkzeuge“: Der Zusatz ab „ · “ wird unter 430 px nur optisch ausgeblendet
+ * (bleibt für Screenreader im Linknamen), damit nichts abgeschnitten wird.
+ */
+function markeHtml(marke: string): string {
+  const i = marke.indexOf(" · ");
+  if (i < 0) return esc(marke);
+  return `${esc(marke.slice(0, i))}<span class="dk-marke__zusatz">${esc(marke.slice(i))}</span>`;
+}
+
 /** Einträge einer Kategorie für Aufklapp- und Vollbild-Menü (alle Kategorien, auch ohne fertiges Werkzeug). */
 function kategorieHtml(k: KategorieMitApps, o: KopfOptionen, mitText: boolean): string {
   const x = KOPF_TEXTE[o.sprache];
@@ -82,7 +93,11 @@ function kategorieHtml(k: KategorieMitApps, o: KopfOptionen, mitText: boolean): 
       `<span class="dk-menue__name">${esc(t.name)} →${etikett}${markierung}</span>${kurz}</a></li>`
     );
   });
-  const bald = k.bald.map((a) => `<li class="dk-menue__bald" data-app="${esc(a.id)}">${esc(appText(a, o.sprache).name)} · ${esc(x.bald)}</li>`);
+  const bald = k.bald.map(
+    (a) =>
+      `<li class="dk-menue__bald" data-app="${esc(a.id)}"><span class="dk-menue__baldname">${esc(appText(a, o.sprache).name)}</span> ` +
+      `<span class="dk-menue__baldetikett">${esc(x.bald)}</span></li>`,
+  );
   return `<div class="dk-menue__kategorie" data-kategorie="${k.kategorie.id}">
             <p class="dk-menue__kategoriename">${esc(k.kategorie.name[o.sprache])}</p>
             <ul class="dk-menue__liste">${[...live, ...bald].join("")}</ul>
@@ -108,7 +123,7 @@ export function kopfHtml(o: KopfOptionen): string {
       <div class="dk-kopf__innen">
         <a class="dk-marke" href="${esc(heim)}">
           <span class="dk-marke__zeichen">${logoKleinHtml()}</span>
-          <span class="dk-marke__name">${esc(x.marke)}</span>
+          <span class="dk-marke__name">${markeHtml(x.marke)}</span>
         </a>
         <nav class="dk-kopf__nav" aria-label="${esc(x.hauptnavigation)}">
           <button type="button" class="dk-pill dk-pill--werkzeuge dk-nur-mit-js" id="werkzeuge-knopf" aria-expanded="false" aria-controls="werkzeuge-menue">${esc(x.werkzeuge)}${zeichen("winkel", "dk-icon--winkel")}</button>
@@ -131,7 +146,7 @@ export function kopfHtml(o: KopfOptionen): string {
     </header>
     <div class="dk-vollmenue" id="vollmenue" role="dialog" aria-modal="true" aria-label="${esc(x.menue)}" hidden>
       <div class="dk-vollmenue__kopf">
-        <span class="dk-vollmenue__marke">${esc(x.marke)}</span>
+        <span class="dk-vollmenue__marke">${markeHtml(x.marke)}</span>
         <button type="button" class="dk-vollmenue__zu" data-menue-zu>${esc(x.schliessen)}</button>
       </div>
       <div class="dk-vollmenue__einstellungen">
@@ -150,5 +165,6 @@ export function kopfHtml(o: KopfOptionen): string {
         </div>
       </nav>
       <p class="dk-vollmenue__lokal">${esc(x.lokal)}</p>
-    </div>`;
+    </div>
+    <button type="button" class="dk-nach-oben dk-nur-mit-js" id="nach-oben" aria-label="${esc(x.nachOben)}" title="${esc(x.nachOben)}" hidden>${zeichen("hoch", "dk-icon--hoch")}</button>`;
 }

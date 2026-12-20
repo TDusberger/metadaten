@@ -8,6 +8,7 @@ import * as vercel from "./vercel.test.mjs";
 import * as kern from "./kern.test.mjs";
 import * as oberflaeche from "./oberflaeche.test.mjs";
 import * as kopf from "./kopf.test.mjs";
+import * as feinheiten from "./feinheiten.test.mjs";
 import * as office from "./office.test.mjs";
 
 if (!existsSync(join(DIST, "index.html"))) {
@@ -18,7 +19,7 @@ rmSync(TMP, { recursive: true, force: true }); // frische Testdaten
 
 const start = Date.now();
 const ergebnisse = [];
-const NAMEN = new Map([[vercel, "vercel"], [kern, "kern"], [kopf, "kopf"], [oberflaeche, "oberflaeche"], [office, "office"]]);
+const NAMEN = new Map([[vercel, "vercel"], [kern, "kern"], [kopf, "kopf"], [oberflaeche, "oberflaeche"], [feinheiten, "feinheiten"], [office, "office"]]);
 for (const modul of NAMEN.keys()) {
   try {
     ergebnisse.push(await modul.ausfuehren());
