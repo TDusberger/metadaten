@@ -7,6 +7,7 @@ import { DIST } from "./vercel-server.mjs";
 import * as vercel from "./vercel.test.mjs";
 import * as kern from "./kern.test.mjs";
 import * as oberflaeche from "./oberflaeche.test.mjs";
+import * as kopf from "./kopf.test.mjs";
 import * as office from "./office.test.mjs";
 
 if (!existsSync(join(DIST, "index.html"))) {
@@ -17,12 +18,13 @@ rmSync(TMP, { recursive: true, force: true }); // frische Testdaten
 
 const start = Date.now();
 const ergebnisse = [];
-for (const modul of [vercel, kern, oberflaeche, office]) {
+const NAMEN = new Map([[vercel, "vercel"], [kern, "kern"], [kopf, "kopf"], [oberflaeche, "oberflaeche"], [office, "office"]]);
+for (const modul of NAMEN.keys()) {
   try {
     ergebnisse.push(await modul.ausfuehren());
   } catch (e) {
     console.error(e);
-    ergebnisse.push({ titel: `Abbruch in ${modul === vercel ? "vercel" : modul === kern ? "kern" : modul === oberflaeche ? "oberflaeche" : "office"}`, ok: 0, nok: 1, fehlschlaege: [String(e?.message ?? e)] });
+    ergebnisse.push({ titel: `Abbruch in ${NAMEN.get(modul)}`, ok: 0, nok: 1, fehlschlaege: [String(e?.message ?? e)] });
   }
 }
 

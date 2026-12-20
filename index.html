@@ -12,23 +12,12 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon.ico" sizes="32x32">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#0f3b3d">
+    <meta name="theme-color" content="#030c0d">
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
     <a class="springen" href="#haupt">Zum Inhalt springen</a>
-    <header class="leiste">
-      <div class="leiste__innen">
-        <a class="marke" href="https://www.dusberger.com">
-          <span class="marke__zeichen" aria-hidden="true">{{logo}}</span>
-          <span class="marke__name">Dusberger · Werkzeuge</span>
-        </a>
-        <div class="farbschema" id="farbschema" role="group" aria-label="Darstellung" hidden>
-          <button type="button" class="farbschema__knopf" data-wahl="dunkel" aria-label="Dunkel" aria-pressed="false">{{icon:mond}}</button>
-          <button type="button" class="farbschema__knopf" data-wahl="hell" aria-label="Hell" aria-pressed="false">{{icon:sonne}}</button>
-        </div>
-      </div>
-    </header>
+    {{kopf}}
 
     <main class="haupt" id="haupt" tabindex="-1">
       <div class="kopf">
@@ -79,6 +68,7 @@
     <footer class="fuss">
       <div class="fuss__innen">
         <div class="fuss__links">
+          <p class="fuss__copy">© {{jahr}} Thorsten Dusberger</p>
           <p class="fuss__text">{{icon:schloss}}<span>Verarbeitung lokal im Browser – keine Übertragung, kein Tracking.</span></p>
           <details class="lizenzen" id="lizenzen">
             <summary>Lizenzen</summary>

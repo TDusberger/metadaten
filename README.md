@@ -66,17 +66,21 @@ Die Oberfläche weist darauf hin: **Sichtbarer Inhalt (z. B. Namen im Text) blei
 ## Aufbau
 
 ```
-index.html            Seitengerüst (Kopfleiste, drei Zustände, feste Aktionsleiste, Fußzeile)
+index.html            Seitengerüst (Platzhalter für die Kopfleiste, drei Zustände, feste Aktionsleiste, Fußzeile)
 src/main.ts           Oberfläche und Ablauf (ohne innerHTML für Nutzerdaten)
 src/modell.ts         Befund, Fundstelle, Auswahl (Entfernen/Behalten/Ändern), Felder
 src/zusammenfassung.ts  Vergleich vorher/nachher → „Entfernt · Ersetzt · Gesetzt · Behalten“
 src/formate/          ooxml.ts, jpeg.ts, png.ts, webp.ts, pdf.ts, exif.ts (TIFF lesen/schreiben),
                       xmp.ts (XMP/IPTC), xml.ts, bytes.ts, index.ts (Erkennung am Inhalt)
 src/icons.ts          Symbole (Inline-SVG)
-src/style.css         Gestaltung wie www.dusberger.com (Petrol & Kupfer, hell und dunkel, Breite bis 1600 px), Schriften lokal (src/fonts)
-src/farbschema.ts     Schalter Hell/Dunkel in der Kopfleiste (Wahl im localStorage „farbschema“, keine Cookies)
-public/farbschema.js  setzt die gespeicherte Wahl vor dem CSS (kein Aufblitzen; eigene Datei wegen CSP)
-vite.config.ts        Build; setzt Symbole und Lizenztexte (aus node_modules) in index.html ein
+src/style.css         Gestaltung wie www.dusberger.com (Petrol & Kupfer, Standard dunkel, hell über den Schalter,
+                      Breite bis 1600 px), Schriften lokal (src/fonts); bindet src/gemeinsam/kopf/kopf.css ein
+src/gemeinsam/kopf/   Gemeinsame Kopfleiste aller Seiten (Logo, „Werkzeuge ▾“, Über mich, Kontakt, Hell/Dunkel,
+                      Vollbild-Menü unter 1000 px). Kopie aus dusberger-com („npm run kopf-verteilen“) –
+                      hier NICHT ändern; PRUEFSUMME.txt wird in npm test und im Build geprüft
+public/farbschema.js  = src/gemeinsam/kopf/farbschema.js (byte-gleich): setzt die gespeicherte Wahl vor dem CSS
+                      (kein Aufblitzen; eigene Datei wegen CSP); ohne Wahl gilt dunkel
+vite.config.ts        Build; setzt Kopfleiste, Jahr, Symbole und Lizenztexte (aus node_modules) in index.html ein
 scripts/check-build.mjs  Prüft dist/: keine externen Ressourcen, CSP-tauglich, pdf-lib nachgeladen
 vercel.json           Header, CSP, Cache-Regeln
 tests/                siehe unten
@@ -96,7 +100,7 @@ npm run preview    # dist/ mit den Headern aus vercel.json: http://127.0.0.1:417
 npm test           # baut und führt alle Tests aus
 ```
 
-`npm test` (Windows, Microsoft Edge und Microsoft Office erforderlich) hat vier Gruppen:
+`npm test` (Windows, Microsoft Edge und Microsoft Office erforderlich) hat fünf Gruppen:
 
 - **vercel.json:** Build-Einstellungen, CSP, Sicherheits-Header und Cache-Regeln für jede Datei in
   `dist/`, übersetzt mit `@vercel/routing-utils`.
@@ -107,11 +111,16 @@ npm test           # baut und führt alle Tests aus
   entpackt, UTF-8/Latin-1/UTF-16/Hex). Behalten und Ändern, Bilddaten byte-gleich, Ausrichtung.
   Optional prüft `npm test` auch echte, vorher anonymisierte Fotos aus `tests/echt/` (nicht
   eingecheckt, steht in `.gitignore`).
+- **Gemeinsame Kopfleiste:** Prüfsumme der Kopie `src/gemeinsam/kopf` (mit Gegenprobe), Logo, Aufklappmenü
+  „Werkzeuge“ mit allen Kategorien und diesem Werkzeug als aktuell (`aria-current="page"`), Links „Über mich“
+  und „Kontakt“ auf www.dusberger.com, keine Sprachwahl, Escape/Klick außerhalb, unter 1000 px nur Logo und
+  „Menü“ mit Vollbild-Menü (Hell/Dunkel, Fokusfalle), keine CSP-Verstöße und externen Anfragen.
 - **Oberfläche (Edge headless):** über `tests/vercel-server.mjs` mit den Headern aus `vercel.json`.
   Ganzer Ablauf mit Klicks, „Für alle Dateien übernehmen“, Downloads und ZIP, deren Bytes geprüft
   werden; keine CSP-Verstöße, keine externen Anfragen, keine Konsolenfehler; Kontrast, Zielgrößen
-  ≥ 44 px, kein Überlauf bei 375–3840 px; helles und dunkles Schema (dunkles System → dunkles Schema
-  vollständig, Kontrast in beiden), Schalter Hell/Dunkel, kein Aufblitzen, Logo, Fokusring. Screenshots unter `tests/.tmp/screenshots`.
+  ≥ 44 px, kein Überlauf bei 375–3840 px; Standard dunkel unabhängig vom System (vollständig, Kontrast in
+  beiden Schemata, auch mit geöffneten Menüs), Schalter Hell/Dunkel mit localStorage, kein Aufblitzen,
+  ohne JavaScript dunkel, Logo, Fokusring, Fußzeile. Screenshots unter `tests/.tmp/screenshots`.
 - **Office per COM** (`tests/office.ps1`): Word, Excel und PowerPoint öffnen Originale und Ausgaben
   unsichtbar und schreibgeschützt. Geprüft werden Kommentare, Änderungen, Autoren und sichtbarer
   Text. Beschädigte Dateien dienen als Gegenprobe. Ohne Office: `METADATEN_OHNE_OFFICE=1` überspringt

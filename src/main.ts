@@ -1,7 +1,7 @@
 // Oberfläche: ein Fenster mit drei Zuständen – leer, Befund, Ergebnis.
 // Alles läuft lokal; Dateien werden nur gelesen, Ergebnisse als Blob-Download angeboten.
 import "./style.css";
-import { farbschemaEinrichten } from "./farbschema.ts";
+import { kopfStarten } from "./gemeinsam/kopf/kopf-verhalten.ts";
 import { zipSync } from "fflate";
 import { bereinigterName, erkennen } from "./formate/index.ts";
 import { ART_ICON, GRUPPEN_ICON, icon } from "./icons.ts";
@@ -593,4 +593,5 @@ new ResizeObserver(() => document.documentElement.style.setProperty("--leiste-ho
 
 zeigen();
 
-farbschemaEinrichten();
+// Gemeinsame Kopfleiste: Menüs und Hell/Dunkel (Standard dunkel, Wahl im localStorage)
+kopfStarten();

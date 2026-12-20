@@ -48,9 +48,16 @@ export async function ausfuehren() {
   g.pruefe("Jede ausgelieferte Datei hat eine Cache-Regel", !ohneCache.length, ohneCache.join(", "));
   g.pruefe("Kein Content-Type in vercel.json (setzt Vercel selbst)", !VERCEL_JSON.headers.flatMap((r) => r.headers).some((x) => /^content-type$/i.test(x.key)));
   // localStorage nur für die Wahl Hell/Dunkel (Schlüssel „farbschema“), sonst nichts
-  const ohneFarbschema = (t) => t.replace(/localStorage\.(?:get|set)Item\(\s*["'`]farbschema["'`]/g, "");
+  // (die gemeinsame Kopfleiste hält den Schlüssel in einer Konstante – im Bündel z. B. var e=`farbschema`)
+  const ohneFarbschema = (t) => t.replace(/localStorage\.(?:get|set)Item\(\s*(?:["'`]farbschema["'`]|([A-Za-z_$][\w$]*)\s*[,)])/g, (m, name) =>
+    !name || new RegExp(`(?:^|[^\\w$])${name.replace(/\$/g, "\\$")}\\s*=\\s*["'\`]farbschema["'\`]`).test(t) ? "" : m);
   g.pruefe("Keine Cookies, kein Tracking: kein Set-Cookie, kein document.cookie/sessionStorage/indexedDB, localStorage nur für „farbschema“",
     !VERCEL_JSON.headers.flatMap((r) => r.headers).some((x) => /cookie/i.test(x.key)) &&
-      dateien.filter((d) => d.endsWith(".js")).every((d) => !/document\.cookie|localStorage|sessionStorage|indexedDB/.test(ohneFarbschema(readFileSync(join(DIST, d), "utf8")))));
+      // Kommentare in /farbschema.js (unverändert aus dem gemeinsamen Modul, nicht minimiert) zählen nicht
+      dateien.filter((d) => d.endsWith(".js")).every((d) => {
+        let t = readFileSync(join(DIST, d), "utf8");
+        if (d.endsWith("farbschema.js")) t = t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+        return !/document\.cookie|localStorage|sessionStorage|indexedDB/.test(ohneFarbschema(t));
+      }));
   return g;
 }

@@ -1,7 +1,8 @@
 // Oberfläche in Edge (headless) über den Vercel-nahen Testserver (Header aus vercel.json).
 // Ablauf leer → Befund → Ergebnis mit echten Klicks, Downloads je Datei und als ZIP; danach werden
 // die heruntergeladenen Dateien Byte für Byte geprüft. Außerdem: CSP-Verstöße, externe Anfragen,
-// Konsolenfehler, Kontrast in beiden Farbschemata (dunkles System → dunkles Schema), Schalter Hell/Dunkel, kein Aufblitzen,
+// Konsolenfehler, Kontrast in beiden Farbschemata (Standard dunkel unabhängig vom System, hell über den Schalter),
+// Schalter Hell/Dunkel der gemeinsamen Kopfleiste, kein Aufblitzen, Fußzeile,
 // Logo, Fokusring, Zielgrößen ≥ 44 px, kein waagerechter Überlauf (375–3840 px),
 // Screenshots 375/1280 px hell und dunkel nach tests/.tmp/screenshots.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -53,7 +54,10 @@ function farbenMessen() {
   for (const svg of document.querySelectorAll("body svg")) {
     if (!sichtbar(svg)) continue;
     const bg = hintergrund(svg);
-    out.push({ art: "symbol", wo: name(svg.parentElement), text: "", fg: hex(ueber(parse(getComputedStyle(svg).color), bg)), bg: hex(bg) });
+    // Symbole mit currentColor: Textfarbe; feste Farben (Logo „Schlüsselloch“): Farbe der ersten Kontur/Füllung
+    const fest = svg.outerHTML.includes("currentColor") ? null : [...svg.querySelectorAll("[stroke], [fill]")].map((e) => e.getAttribute("stroke") ?? e.getAttribute("fill")).find((f) => f && f !== "none");
+    const farbe = fest && /^#[0-9a-f]{6}$/i.test(fest) ? `rgb(${[1, 3, 5].map((i) => parseInt(fest.slice(i, i + 2), 16)).join(", ")})` : getComputedStyle(svg).color;
+    out.push({ art: "symbol", wo: name(svg.parentElement), text: "", fg: hex(ueber(parse(farbe), bg)), bg: hex(bg) });
   }
   return out;
 }
@@ -107,6 +111,12 @@ async function ueberwachen(ctx, page, basis) {
   return u;
 }
 
+/** Speichert die Wahl „hell“ vor jedem Laden (wie ein früherer Klick auf den Schalter). Auf about:blank
+ *  wirft localStorage – deshalb try/catch. */
+async function hellWaehlen(ctx) {
+  await ctx.addInitScript(() => { try { localStorage.setItem("farbschema", "hell"); } catch { /* about:blank */ } });
+}
+
 /** Wartet, bis laufende Übergänge (CSS-Transitions) beendet sind – sonst misst der Test Zwischenfarben. */
 async function ruhig(page) {
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
@@ -121,13 +131,13 @@ function schemaFarben() {
   const name = (e) => (typeof e.className === "string" && e.className ? "." + e.className.split(" ")[0] : e.tagName.toLowerCase());
   const hellReste = [];
   for (const e of document.querySelectorAll("body, body *")) {
-    if (!sichtbar(e) || e.closest(".farbschema, .sr-only, .springen")) continue;
+    if (!sichtbar(e) || e.closest(".dk-schalter, .sr-only, .springen")) continue;
     const cs = getComputedStyle(e);
     if (HELL_FLAECHEN.includes(cs.backgroundColor)) hellReste.push(`${name(e)} Fläche ${cs.backgroundColor}`);
     if (HELL_TEXTE.includes(cs.color) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) hellReste.push(`${name(e)} Text ${cs.color}`);
   }
   return {
-    aktiv: matchMedia("(prefers-color-scheme: dark)").matches,
+    attr: document.documentElement.getAttribute("data-farbschema"),
     farbschema: getComputedStyle(document.documentElement).colorScheme,
     hg: getComputedStyle(document.body).backgroundColor,
     text: getComputedStyle(document.body).color,
@@ -149,99 +159,112 @@ function fokusMessen(sel) {
   return { sel, aktiv: document.activeElement === el && el.matches(":focus-visible"), stil: cs.outlineStyle, breite: parseFloat(cs.outlineWidth), farbe: hex(parse(cs.outlineColor)), bg: hex(bg) };
 }
 
-/** Logo, Schalter Hell/Dunkel, kein Aufblitzen, Fokusring in beiden Schemata, breite Bildschirme. */
+/** Logo, Hell/Dunkel (Standard dunkel, Schalter, kein Aufblitzen, ohne JS), Fokusring in beiden Schemata, breite Bildschirme. */
 async function farbschemaUndBreite(g, browser, basis, ergebnisLaden) {
   const DUNKEL_HG = "rgb(7, 26, 27)", HELL_HG = "rgb(244, 246, 245)";
   const zustand = (pg) => pg.evaluate(() => ({
     attr: document.documentElement.getAttribute("data-farbschema"),
     hg: getComputedStyle(document.body).backgroundColor,
     cs: getComputedStyle(document.documentElement).colorScheme,
-    dunkel: document.querySelector('.farbschema__knopf[data-wahl="dunkel"]').getAttribute("aria-pressed"),
-    hell: document.querySelector('.farbschema__knopf[data-wahl="hell"]').getAttribute("aria-pressed"),
+    dunkel: document.querySelector('.dk-kopf [data-farbschema-wahl="dunkel"]').getAttribute("aria-pressed"),
+    hell: document.querySelector('.dk-kopf [data-farbschema-wahl="hell"]').getAttribute("aria-pressed"),
     gespeichert: localStorage.getItem("farbschema"),
+    thema: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content).join(),
+    cookies: document.cookie,
   }));
 
-  g.abschnitt("Logo und Schalter Hell/Dunkel");
-  {
-    const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: "dark" });
-    const pg = await c.newPage();
-    const uu = await ueberwachen(c, pg, basis);
-    await pg.goto(basis);
-    const logo = await pg.evaluate(() => {
-      const z = document.querySelector(".marke__zeichen"), svg = z.querySelector("svg");
-      return { text: z.textContent.trim(), svg: !!svg, schluesselloch: !!svg?.querySelector("circle") && !!svg?.querySelector("path"), hg: getComputedStyle(z).backgroundColor,
-        versteckt: z.getAttribute("aria-hidden"), favicon: document.querySelector('link[rel=icon][type="image/svg+xml"]')?.getAttribute("href") };
-    });
-    g.pruefe("Logo „Schlüsselloch“ als SVG auf Petrol statt Text „TD“, für Screenreader verborgen; Favicon SVG",
-      logo.svg && logo.schluesselloch && logo.text === "" && logo.hg === "rgb(15, 59, 61)" && logo.versteckt === "true" && logo.favicon === "/favicon.svg", JSON.stringify(logo));
-    const gruppe = await pg.evaluate(() => {
-      const gr = document.querySelector("#farbschema");
-      return { sichtbar: !gr.hidden && gr.getClientRects().length > 0, rolle: gr.getAttribute("role"), label: gr.getAttribute("aria-label"), inLeiste: !!gr.closest(".leiste"),
-        knoepfe: [...gr.querySelectorAll("button")].map((b) => `${b.type}:${b.getAttribute("aria-label")}:${Math.round(b.getBoundingClientRect().width)}x${Math.round(b.getBoundingClientRect().height)}`).join() };
-    });
-    g.pruefe("Schalter in der Kopfleiste: Gruppe „Darstellung“ mit Knöpfen „Dunkel“ und „Hell“ (je 44 × 44 px)",
-      gruppe.sichtbar && gruppe.rolle === "group" && gruppe.label === "Darstellung" && gruppe.inLeiste && gruppe.knoepfe === "button:Dunkel:44x44,button:Hell:44x44", JSON.stringify(gruppe));
-    let z = await zustand(pg);
-    g.pruefe("Dunkles System ohne gespeicherte Wahl: Seite dunkel, aria-pressed „Dunkel“ = true / „Hell“ = false, nichts gespeichert",
-      z.attr === null && z.hg === DUNKEL_HG && z.cs === "dark" && z.dunkel === "true" && z.hell === "false" && z.gespeichert === null, JSON.stringify(z));
-    await pg.click('.farbschema__knopf[data-wahl="hell"]');
-    await ruhig(pg);
-    z = await zustand(pg);
-    g.pruefe("Klick auf „Hell“ bei dunklem System: Seite hell, aria-pressed folgt, Wahl „hell“ im localStorage",
-      z.attr === "hell" && z.hg === HELL_HG && z.cs === "light" && z.hell === "true" && z.dunkel === "false" && z.gespeichert === "hell", JSON.stringify(z));
-    await pg.reload();
-    await ruhig(pg);
-    z = await zustand(pg);
-    g.pruefe("Nach dem Neuladen bleibt die Wahl „hell“ (trotz dunklem System)", z.attr === "hell" && z.hg === HELL_HG && z.cs === "light" && z.hell === "true" && z.dunkel === "false", JSON.stringify(z));
-    const v = await uu.csp();
-    g.pruefe("Schalter: keine CSP-Verstöße, keine Konsolenfehler, keine externen Anfragen", !v.length && !uu.konsole.length && !uu.fehler.length && !uu.extern.length, [...v, ...uu.konsole, ...uu.fehler, ...uu.extern].join(" | "));
-    await c.close();
-  }
+  g.abschnitt("Logo und Schalter Hell/Dunkel (gemeinsame Kopfleiste)");
   {
     const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: "light" });
     const pg = await c.newPage();
     await pg.goto(basis);
+    const logo = await pg.evaluate(() => {
+      const z = document.querySelector(".dk-marke__zeichen"), svg = z.querySelector("svg");
+      return { text: z.textContent.trim(), svg: !!svg, schluesselloch: !!svg?.querySelector("circle") && !!svg?.querySelector("path"), hg: getComputedStyle(z).backgroundColor,
+        versteckt: svg?.getAttribute("aria-hidden"), favicon: document.querySelector('link[rel=icon][type="image/svg+xml"]')?.getAttribute("href") };
+    });
+    g.pruefe("Logo „Schlüsselloch“ als SVG auf Petrol, für Screenreader verborgen; Favicon SVG",
+      logo.svg && logo.schluesselloch && logo.text === "" && logo.hg === "rgb(15, 59, 61)" && logo.versteckt === "true" && logo.favicon === "/favicon.svg", JSON.stringify(logo));
+    const gr = await pg.evaluate(() => {
+      const e = document.querySelector(".dk-kopf .dk-schalter");
+      return { sichtbar: e.getClientRects().length > 0, rolle: e.getAttribute("role"), label: e.getAttribute("aria-label"),
+        knoepfe: [...e.querySelectorAll("button")].map((b) => `${b.type}:${b.getAttribute("aria-label")}:${Math.round(b.getBoundingClientRect().width)}x${Math.round(b.getBoundingClientRect().height)}`).join() };
+    });
+    g.pruefe("Schalter in der Kopfleiste: Gruppe „Darstellung“ mit Knöpfen „Dunkel“ und „Hell“ (je 44 × 44 px)",
+      gr.sichtbar && gr.rolle === "group" && gr.label === "Darstellung" && gr.knoepfe === "button:Dunkel:44x44,button:Hell:44x44", JSON.stringify(gr));
+    await c.close();
+  }
+  for (const system of ["light", "dark"]) {
+    const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: system });
+    const pg = await c.newPage();
+    const uu = await ueberwachen(c, pg, basis);
+    await pg.goto(basis);
     let z = await zustand(pg);
-    g.pruefe("Helles System ohne gespeicherte Wahl: Seite hell, aria-pressed „Hell“ = true / „Dunkel“ = false",
-      z.attr === null && z.hg === HELL_HG && z.cs === "light" && z.hell === "true" && z.dunkel === "false" && z.gespeichert === null, JSON.stringify(z));
-    await pg.click('.farbschema__knopf[data-wahl="dunkel"]');
+    g.pruefe(`System „${system}“ ohne gespeicherte Wahl: Seite dunkel, „Dunkel“ gedrückt, Browserleiste #030c0d, nichts gespeichert`,
+      z.attr === null && z.hg === DUNKEL_HG && z.cs === "dark" && z.dunkel === "true" && z.hell === "false" && z.gespeichert === null && z.thema === "#030c0d", JSON.stringify(z));
+    await pg.click('.dk-kopf [data-farbschema-wahl="hell"]');
     await ruhig(pg);
     z = await zustand(pg);
-    g.pruefe("Klick auf „Dunkel“ bei hellem System: Seite dunkel, aria-pressed folgt, Wahl „dunkel“ im localStorage",
-      z.attr === "dunkel" && z.hg === DUNKEL_HG && z.cs === "dark" && z.dunkel === "true" && z.hell === "false" && z.gespeichert === "dunkel", JSON.stringify(z));
-    // Kein Aufblitzen: neue Seite im selben Kontext (Wahl „dunkel“ gespeichert, System hell)
-    await c.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
-      window.__beimLaden = { attr: document.documentElement.getAttribute("data-farbschema"), hg: getComputedStyle(document.body).backgroundColor };
-    }));
-    const pg2 = await c.newPage();
-    await pg2.goto(basis);
-    const frueh = await pg2.evaluate(() => window.__beimLaden);
-    g.pruefe("Kein Aufblitzen: bei gespeicherter Wahl „dunkel“ ist der Hintergrund schon beim DOMContentLoaded dunkel (/farbschema.js vor dem CSS)",
-      frueh?.attr === "dunkel" && frueh?.hg === DUNKEL_HG, JSON.stringify(frueh));
+    g.pruefe(`System „${system}“: Klick auf „Hell“ – Seite hell, aria-pressed folgt, Wahl „hell“ im localStorage, Browserleiste #dfe9e6`,
+      z.attr === "hell" && z.hg === HELL_HG && z.cs === "light" && z.hell === "true" && z.dunkel === "false" && z.gespeichert === "hell" && z.thema === "#dfe9e6", JSON.stringify(z));
+    await pg.reload();
+    await ruhig(pg);
+    z = await zustand(pg);
+    g.pruefe(`System „${system}“: nach dem Neuladen bleibt „hell“; keine Cookies`,
+      z.attr === "hell" && z.hg === HELL_HG && z.cs === "light" && z.hell === "true" && z.gespeichert === "hell" && z.cookies === "" && (await c.cookies()).length === 0, JSON.stringify(z));
+    await pg.click('.dk-kopf [data-farbschema-wahl="dunkel"]');
+    await ruhig(pg);
+    z = await zustand(pg);
+    g.pruefe(`System „${system}“: zurück auf „Dunkel“ (gespeichert)`, z.attr === "dunkel" && z.hg === DUNKEL_HG && z.cs === "dark" && z.dunkel === "true" && z.gespeichert === "dunkel", JSON.stringify(z));
+    const v = await uu.csp();
+    g.pruefe(`System „${system}“: keine CSP-Verstöße, keine Konsolenfehler, keine externen Anfragen`, !v.length && !uu.konsole.length && !uu.fehler.length && !uu.extern.length, [...v, ...uu.konsole, ...uu.fehler, ...uu.extern].join(" | "));
     await c.close();
   }
   {
-    const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: "dark", javaScriptEnabled: false });
+    // Kein Aufblitzen: gespeicherte Wahl „hell“ (gegen den dunklen Standard) ist gesetzt, bevor das Stylesheet greift
+    const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: "dark" });
+    await c.addInitScript(() => {
+      try { localStorage.setItem("farbschema", "hell"); } catch { /* about:blank */ }
+      window.__frueh = [];
+      new MutationObserver(() => {
+        if (!window.__frueh.length && document.querySelector('link[rel="stylesheet"]')) window.__frueh.push(document.documentElement.getAttribute("data-farbschema"));
+      }).observe(document, { childList: true, subtree: true });
+      document.addEventListener("DOMContentLoaded", () => { window.__beimLaden = getComputedStyle(document.body).backgroundColor; });
+    });
     const pg = await c.newPage();
     await pg.goto(basis);
-    const ohneJs = await pg.evaluate(() => ({ versteckt: document.querySelector("#farbschema").getClientRects().length === 0, hg: getComputedStyle(document.body).backgroundColor }));
-    g.pruefe("Ohne JavaScript: Schalter ausgeblendet, Seite folgt trotzdem dem dunklen System", ohneJs.versteckt && ohneJs.hg === DUNKEL_HG, JSON.stringify(ohneJs));
+    const frueh = await pg.evaluate(() => [window.__frueh[0], window.__beimLaden]);
+    g.pruefe("Kein Aufblitzen: gespeicherte Wahl „hell“ ist gesetzt, bevor das Stylesheet eingelesen wird; schon beim DOMContentLoaded hell",
+      frueh[0] === "hell" && frueh[1] === HELL_HG, JSON.stringify(frueh));
+    await c.close();
+  }
+  {
+    const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: "light", javaScriptEnabled: false });
+    const pg = await c.newPage();
+    await pg.goto(basis);
+    const ohneJs = await pg.evaluate(() => ({
+      knoepfe: [...document.querySelectorAll("#werkzeuge-knopf, #menue-knopf, [data-farbschema-wahl]")].filter((e) => e.getClientRects().length).length,
+      links: [...document.querySelectorAll(".dk-kopf__nav > a")].filter((e) => e.getClientRects().length).map((a) => a.getAttribute("href")),
+      hg: getComputedStyle(document.body).backgroundColor }));
+    g.pruefe("Ohne JavaScript: dunkles Standardschema (auch bei hellem System), Navigation als Links, keine wirkungslosen Knöpfe",
+      ohneJs.knoepfe === 0 && ohneJs.hg === DUNKEL_HG && JSON.stringify(ohneJs.links) === JSON.stringify(["https://www.dusberger.com/#werkzeuge", "https://www.dusberger.com/#ueber", "https://www.dusberger.com/#kontakt"]), JSON.stringify(ohneJs));
     await c.close();
   }
 
   g.abschnitt("Fokusring in beiden Schemata (Tastatur)");
-  for (const schema of ["light", "dark"]) {
-    const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: schema });
+  for (const schema of ["hell", "dunkel"]) {
+    const c = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    if (schema === "hell") await hellWaehlen(c);
     const pg = await c.newPage();
     await pg.goto(basis);
     const ringe = [];
-    for (const sel of ["#auswaehlen", '.farbschema__knopf[data-wahl="hell"]', ".fuss__nav a"]) {
+    for (const sel of ["#auswaehlen", '.dk-kopf [data-farbschema-wahl="hell"]', "#werkzeuge-knopf", ".fuss__nav a"]) {
       await pg.keyboard.press("Tab"); // Tastaturbedienung – danach zeigt auch focus() den Ring (:focus-visible)
       await pg.focus(sel);
       ringe.push(await pg.evaluate(fokusMessen, sel));
     }
     const schlecht = ringe.filter((r) => !r.aktiv || r.stil === "none" || r.breite < 2 || kontrast(r.farbe, r.bg) < 3);
-    g.pruefe(`${schema === "light" ? "Hell" : "Dunkel"}: Fokusring sichtbar (≥ 2 px, Kontrast ≥ 3:1) an Hauptknopf, Schalter und Fußzeilen-Link (${ringe.map((r) => `${r.farbe}/${r.bg} ${kontrast(r.farbe, r.bg).toFixed(2)}:1`).join(", ")})`,
+    g.pruefe(`${schema === "hell" ? "Hell" : "Dunkel"}: Fokusring sichtbar (≥ 2 px, Kontrast ≥ 3:1) an Hauptknopf, Schalter, „Werkzeuge“ und Fußzeilen-Link (${ringe.map((r) => `${r.farbe}/${r.bg} ${kontrast(r.farbe, r.bg).toFixed(2)}:1`).join(", ")})`,
       !schlecht.length, JSON.stringify(schlecht));
     await c.close();
   }
@@ -249,16 +272,22 @@ async function farbschemaUndBreite(g, browser, basis, ergebnisLaden) {
   g.abschnitt("Breite Bildschirme: 375, 1280, 2560, 3840 px");
   const breiten = {};
   for (const breite of [375, 1280, 2560, 3840]) {
-    for (const schema of ["light", "dark"]) {
-      const c = await browser.newContext({ viewport: { width: breite, height: 900 }, colorScheme: schema });
+    for (const schema of ["hell", "dunkel"]) {
+      const c = await browser.newContext({ viewport: { width: breite, height: 900 } });
+      if (schema === "hell") await hellWaehlen(c);
       const pg = await c.newPage();
       await pg.goto(basis);
       const leer = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       await ergebnisLaden(pg);
       await ruhig(pg);
-      const m = await pg.evaluate(() => ({ ueberlauf: document.documentElement.scrollWidth - document.documentElement.clientWidth, haupt: Math.round(document.querySelector(".haupt").getBoundingClientRect().width), h1: parseFloat(getComputedStyle(document.querySelector("h1")).fontSize) }));
-      if (schema === "light") breiten[breite] = m;
-      g.pruefe(`${breite} px ${schema === "light" ? "hell" : "dunkel"}: kein waagerechtes Scrollen (leer und mit Dateien), Inhaltsbreite ${m.haupt} px`, leer <= 0 && m.ueberlauf <= 0, JSON.stringify({ leer, ...m }));
+      const m = await pg.evaluate(() => {
+        const r = (s) => document.querySelector(s).getBoundingClientRect();
+        return { ueberlauf: document.documentElement.scrollWidth - document.documentElement.clientWidth, haupt: Math.round(r(".haupt").width), h1: parseFloat(getComputedStyle(document.querySelector("h1")).fontSize),
+          // Kopfleiste bündig mit dem Inhalt: Logo links auf Höhe der Überschrift
+          buendig: Math.abs(r(".dk-marke").left - r("h1").left) < 1.5 };
+      });
+      if (schema === "hell") breiten[breite] = m;
+      g.pruefe(`${breite} px ${schema}: kein waagerechtes Scrollen (leer und mit Dateien), Kopfleiste bündig mit dem Inhalt, Inhaltsbreite ${m.haupt} px`, leer <= 0 && m.ueberlauf <= 0 && m.buendig, JSON.stringify({ leer, ...m }));
       await c.close();
     }
   }
@@ -276,8 +305,9 @@ export async function ausfuehren() {
   const basis = server.url + "/";
   const browser = await browserStarten();
   try {
-    // ================= Hauptablauf (1280 px, hell) =================
+    // ================= Hauptablauf (1280 px, hell gewählt) =================
     const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 900 }, colorScheme: "light" });
+    await hellWaehlen(ctx); // Hauptablauf im hellen Schema (Standard ist dunkel)
     const page = await ctx.newPage();
     const u = await ueberwachen(ctx, page, basis);
     const antwort = await page.goto(basis);
@@ -286,14 +316,16 @@ export async function ausfuehren() {
     g.pruefe("Seite lädt mit CSP, HSTS, X-Frame-Options, nosniff, no-referrer, COOP, no-cache",
       antwort.status() === 200 && h["content-security-policy"] === CSP && h["strict-transport-security"] === "max-age=31536000" && h["x-frame-options"] === "DENY" &&
         h["x-content-type-options"] === "nosniff" && h["referrer-policy"] === "no-referrer" && h["cross-origin-opener-policy"] === "same-origin" && h["cache-control"] === "no-cache");
-    g.pruefe("Kopfleiste: Logo (SVG) und „Dusberger · Werkzeuge“ mit Link auf https://www.dusberger.com",
-      (await page.textContent(".marke")).replace(/\s+/g, " ").trim() === "Dusberger · Werkzeuge" && (await page.locator(".marke .marke__zeichen svg").count()) === 1 && (await page.getAttribute(".marke", "href")) === "https://www.dusberger.com");
+    g.pruefe("Kopfleiste (gemeinsames Modul): Logo (SVG) und „Dusberger · Werkzeuge“ mit Link auf https://www.dusberger.com/",
+      (await page.textContent(".dk-marke")).replace(/\s+/g, " ").trim() === "Dusberger · Werkzeuge" && (await page.locator(".dk-marke .dk-marke__zeichen svg").count()) === 1 && (await page.getAttribute(".dk-marke", "href")) === "https://www.dusberger.com/");
     g.pruefe("Ablagefläche „Dateien hierher ziehen oder auswählen“, Format-Etiketten, „Ihre Dateien verlassen den Rechner nicht.“",
       (await page.textContent(".ablage__titel")) === "Dateien hierher ziehen oder auswählen" && (await page.locator(".formate .etikett").allTextContents()).join() === "Word,Excel,PowerPoint,JPEG,PNG,WebP,PDF" &&
         (await page.textContent(".lokal")).trim() === "Ihre Dateien verlassen den Rechner nicht.");
     g.pruefe("Dateiauswahl erlaubt mehrere Dateien; Aktionsleiste im leeren Zustand verborgen", (await page.getAttribute("#dateiwahl", "multiple")) !== null && await page.locator("#aktionsleiste").isHidden());
     const fuss = (await page.textContent(".fuss")).replace(/\s+/g, " ");
     const links = await page.$$eval(".fuss__nav a", (l) => l.map((a) => ({ href: a.getAttribute("href"), text: a.textContent.trim(), target: a.target, rel: a.rel })));
+    g.pruefe("Fußzeile wie auf der Startseite: „© <Jahr> Thorsten Dusberger“, kein „Fragen, Fehler …“-Satz",
+      (await page.textContent(".fuss__copy")).trim() === `© ${new Date().getFullYear()} Thorsten Dusberger` && !/Fragen, Fehler/.test(fuss), fuss);
     g.pruefe("Fußzeile: Schloss-Symbol + Hinweis lokal, darunter Link „Lizenzen“", (await page.textContent(".fuss__text")).trim() === "Verarbeitung lokal im Browser – keine Übertragung, kein Tracking." &&
       (await page.locator(".fuss__text svg").count()) === 1 && (await page.textContent("#lizenzen > summary")).trim() === "Lizenzen" && fuss.includes("Lizenzen") && !fuss.includes("Lizenzen der verwendeten"));
     g.pruefe("Fußzeile: „Impressum“ und „Datenschutz“ absolut auf www.dusberger.com, neuer Tab (noopener)",
@@ -585,10 +617,13 @@ export async function ausfuehren() {
     await ctx.close();
 
     // ================= Darstellung 375/1280, hell/dunkel =================
-    g.abschnitt("Darstellung, Kontrast, Zielgrößen (375 und 1280 px) im hellen und im dunklen Schema");
+    g.abschnitt("Darstellung, Kontrast, Zielgrößen (375 und 1280 px) im hellen und im dunklen Schema (Kopfleiste eingeschlossen)");
     for (const breite of [375, 1280]) {
       for (const schema of ["light", "dark"]) {
-        const c = await browser.newContext({ viewport: { width: breite, height: 860 }, colorScheme: schema, acceptDownloads: true });
+        // Gegenprobe zur Systemeinstellung: hell nur über die gespeicherte Wahl (bei dunklem System),
+        // dunkel als Standard ohne Wahl (bei hellem System)
+        const c = await browser.newContext({ viewport: { width: breite, height: 860 }, colorScheme: schema === "light" ? "dark" : "light", acceptDownloads: true });
+        if (schema === "light") await hellWaehlen(c);
         const pg = await c.newPage();
         const uu = await ueberwachen(c, pg, basis);
         await pg.goto(basis);
@@ -597,11 +632,11 @@ export async function ausfuehren() {
           await ruhig(pg); // keine Zwischenfarben laufender Übergänge messen
           const sf = await pg.evaluate(schemaFarben);
           if (schema === "light") {
-            g.pruefe(`${tag} ${zustand}: helles System – helles Schema (Seite #f4f6f5, Karten #ffffff, Text #1b2423, color-scheme „light“)`,
-              !sf.aktiv && sf.farbschema === "light" && sf.hg === "rgb(244, 246, 245)" && sf.karte === "rgb(255, 255, 255)" && sf.text === "rgb(27, 36, 35)", JSON.stringify({ ...sf, hellReste: sf.hellReste.length }));
+            g.pruefe(`${tag} ${zustand}: Wahl „hell“ (dunkles System) – helles Schema (Seite #f4f6f5, Karten #ffffff, Text #1b2423, color-scheme „light“)`,
+              sf.attr === "hell" && sf.farbschema === "light" && sf.hg === "rgb(244, 246, 245)" && sf.karte === "rgb(255, 255, 255)" && sf.text === "rgb(27, 36, 35)", JSON.stringify({ ...sf, hellReste: sf.hellReste.length }));
           } else {
-            g.pruefe(`${tag} ${zustand}: dunkles System – dunkles Schema greift vollständig (Seite #071a1b, Karten #0c2b2d, Text #e9efed, color-scheme „dark“, keine hellen Flächen oder Texte übrig)`,
-              sf.aktiv && sf.farbschema === "dark" && sf.hg === "rgb(7, 26, 27)" && sf.karte === "rgb(12, 43, 45)" && sf.text === "rgb(233, 239, 237)" && !sf.hellReste.length, JSON.stringify({ ...sf, hellReste: sf.hellReste.slice(0, 8) }));
+            g.pruefe(`${tag} ${zustand}: ohne Wahl (helles System) – dunkles Standardschema greift vollständig (Seite #071a1b, Karten #0c2b2d, Text #e9efed, color-scheme „dark“, keine hellen Flächen oder Texte übrig)`,
+              sf.attr === null && sf.farbschema === "dark" && sf.hg === "rgb(7, 26, 27)" && sf.karte === "rgb(12, 43, 45)" && sf.text === "rgb(233, 239, 237)" && !sf.hellReste.length, JSON.stringify({ ...sf, hellReste: sf.hellReste.slice(0, 8) }));
           }
           const ueberlauf = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
           const klein = await pg.evaluate(kleineZiele);
@@ -619,7 +654,7 @@ export async function ausfuehren() {
             const leiste = document.querySelector("#aktionsleiste"), lr = leiste.getBoundingClientRect();
             const sichtbar = !leiste.hidden && lr.height > 0;
             const nav = [...document.querySelectorAll(".fuss__nav a")].map((a) => a.getBoundingClientRect());
-            const text = document.querySelector(".fuss__text").getBoundingClientRect();
+            const text = document.querySelector(".fuss__copy").getBoundingClientRect();
             return { oben: innen.top, unten: innen.bottom, leisteOben: sichtbar ? lr.top : innerHeight, fussUnten: fuss.bottom, fenster: innerHeight, sichtbar,
               navNebenText: nav.every((r) => Math.abs(r.top - text.top) < 1), navUntereinander: nav.every((r) => r.top >= text.bottom - 1) };
           });
@@ -629,6 +664,20 @@ export async function ausfuehren() {
           await pg.evaluate(() => window.scrollTo(0, 0));
         };
         await pruefeZustand("leer");
+        {
+          // Menüs der gemeinsamen Kopfleiste geöffnet: Kontrast und Zielgrößen auch dort
+          const knopf = breite >= 1000 ? "#werkzeuge-knopf" : "#menue-knopf";
+          await pg.click(knopf);
+          await ruhig(pg);
+          const klein = await pg.evaluate(kleineZiele);
+          const farben = await pg.evaluate(farbenMessen);
+          const schlecht = farben.filter((f) => kontrast(f.fg, f.bg) < (f.art === "text" && !f.gross ? 4.5 : 3)).map((f) => `${f.wo} „${f.text}“ ${f.fg}/${f.bg} ${kontrast(f.fg, f.bg).toFixed(2)}`);
+          const offen = await pg.evaluate((k) => document.querySelector(k).getAttribute("aria-expanded"), knopf);
+          g.pruefe(`${tag}: ${breite >= 1000 ? "Aufklappmenü „Werkzeuge“" : "Vollbild-Menü"} offen – Ziele ≥ 44 px, Kontrast Text ≥ 4,5:1 / Symbole ≥ 3:1 (${farben.length} Elemente)`,
+            offen === "true" && !klein.length && !schlecht.length, [...klein, ...schlecht.slice(0, 6)].join(" | "));
+          await pg.screenshot({ path: join(BILDER, `menue-${tag}.png`), fullPage: false });
+          await pg.keyboard.press("Escape");
+        }
         await pg.setInputFiles("#dateiwahl", [p.jpeg, p.docx, p.pdf]);
         await geprueft(pg, 3);
         await waehlen(pg, "Bericht.docx", "core:creator", "aendern");

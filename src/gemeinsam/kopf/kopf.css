@@ -1,0 +1,260 @@
+/* Gemeinsame Kopfleiste (www.dusberger.com und alle Werkzeuge). Teil des Moduls gemeinsam/kopf –
+   nur in dusberger-com ändern, danach `npm run kopf-verteilen` (siehe LIESMICH.md).
+   Farbschema: Standard dunkel; data-farbschema="hell" am <html> schaltet auf hell.
+   Alle Klassen und Variablen beginnen mit „dk-“. Die Seite kann setzen:
+   --dk-breite (Inhaltsbreite), --dk-rand (seitlicher Abstand). Schriften: Inter und Source Serif 4
+   (bringt jede Seite selbst lokal mit). */
+
+:root {
+  /* Helles Schema („Morgendunst“) */
+  --dk-kopf-hg: #dfe9e6;
+  --dk-kopf-text: #0f3b3d;
+  --dk-pill: rgb(15 59 61 / 0.08);
+  --dk-pill-hover: rgb(15 59 61 / 0.16);
+  --dk-schalter-an-hg: #0f3b3d;
+  --dk-schalter-an-text: #ffffff;
+  --dk-schalter-aus-text: #0f3b3d;
+  --dk-fokus: #9a5414;
+}
+/* Dunkles Schema – Standard, solange nicht „hell“ gewählt ist */
+:root:not([data-farbschema="hell"]) {
+  --dk-kopf-hg: #030c0d;
+  --dk-kopf-text: #ffffff;
+  --dk-pill: rgb(255 255 255 / 0.08);
+  --dk-pill-hover: rgb(255 255 255 / 0.16);
+  --dk-schalter-an-hg: #e9efed;
+  --dk-schalter-an-text: #0f3b3d;
+  --dk-schalter-aus-text: #c3d5d3;
+  --dk-fokus: #e8b98a;
+}
+
+.dk-kopf,
+.dk-vollmenue {
+  --dk-petrol: #0f3b3d;
+  --dk-kupfer-hell: #e8b98a;
+  --dk-weiss: #ffffff;
+  --dk-nacht: #061718;
+  --dk-nacht-leise: #a8bcb8;
+  --dk-nacht-bald: #8fa9a4;
+  --dk-schrift: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --dk-schrift-titel: "Source Serif 4", Georgia, "Times New Roman", serif;
+  font-family: var(--dk-schrift);
+  line-height: 1.5;
+}
+.dk-kopf *,
+.dk-vollmenue * { box-sizing: border-box; }
+.dk-kopf :focus-visible,
+.dk-vollmenue :focus-visible { outline: 2px solid var(--dk-fokus); outline-offset: 3px; border-radius: 2px; }
+.dk-aufklapp[hidden],
+.dk-vollmenue[hidden] { display: none !important; }
+html:not(.js) .dk-nur-mit-js { display: none !important; }
+html.js .dk-nur-ohne-js { display: none !important; }
+html.dk-menue-offen { overflow: hidden; }
+
+.dk-icon { display: block; flex: none; width: 24px; height: 24px; }
+.dk-icon--winkel { width: 14px; height: 14px; stroke-width: 2.5; transition: transform 0.15s; }
+.dk-icon--schalter { width: 18px; height: 18px; }
+
+/* ---------- Kopfleiste ---------- */
+.dk-kopf { position: relative; z-index: 5; background: var(--dk-kopf-hg); color: var(--dk-kopf-text); }
+.dk-kopf--szene { position: absolute; top: 0; left: 0; right: 0; background: transparent; }
+.dk-kopf__innen {
+  width: 100%;
+  max-width: var(--dk-breite, clamp(960px, 62vw, 1600px));
+  margin-inline: auto;
+  padding: 24px var(--dk-rand, clamp(20px, 4vw, 48px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.dk-marke { display: flex; align-items: center; gap: 12px; min-height: 44px; color: var(--dk-kopf-text); text-decoration: none; }
+.dk-marke:hover { color: var(--dk-kopf-text); }
+.dk-marke__zeichen {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--dk-petrol);
+}
+.dk-marke__logo { display: block; width: 30px; height: 30px; }
+.dk-marke__name { font-family: var(--dk-schrift-titel); font-weight: 600; font-size: 20px; line-height: 1.2; }
+
+.dk-kopf__nav { display: flex; gap: 8px; align-items: center; }
+.dk-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--dk-pill);
+  color: var(--dk-kopf-text);
+  font: 600 15px/1 var(--dk-schrift);
+  text-decoration: none;
+  cursor: pointer;
+}
+.dk-pill:hover { background: var(--dk-pill-hover); color: var(--dk-kopf-text); }
+.dk-pill--werkzeuge[aria-expanded="true"] { background: var(--dk-kupfer-hell); color: var(--dk-petrol); }
+.dk-pill--werkzeuge[aria-expanded="true"] .dk-icon--winkel { transform: rotate(180deg); }
+
+.dk-kopf__rechts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.dk-schalter { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--dk-pill); }
+.dk-schalter__knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dk-schalter-aus-text);
+  font: 600 14px/1 var(--dk-schrift);
+  text-decoration: none;
+  cursor: pointer;
+}
+.dk-schalter__knopf:hover { color: var(--dk-kopf-text); background: var(--dk-pill-hover); }
+.dk-schalter__knopf[aria-current="page"],
+.dk-schalter__knopf[aria-pressed="true"],
+.dk-schalter__knopf[aria-current="page"]:hover,
+.dk-schalter__knopf[aria-pressed="true"]:hover { background: var(--dk-schalter-an-hg); color: var(--dk-schalter-an-text); }
+
+.dk-menueknopf {
+  display: none;
+  align-items: center;
+  height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--dk-kupfer-hell);
+  color: var(--dk-petrol);
+  font: 600 16px/1 var(--dk-schrift);
+  cursor: pointer;
+}
+.dk-menueknopf:hover { background: #f0cba6; }
+/* Unter 1000 px: nur Logo und „Menü“ in einer Zeile; Navigation, Sprache und Hell/Dunkel im Vollbild-Menü */
+@media (max-width: 999.98px) {
+  html.js .dk-kopf__nav,
+  html.js .dk-kopf__rechts { display: none; }
+  html.js .dk-menueknopf { display: inline-flex; }
+  html.js .dk-kopf__innen { flex-wrap: nowrap; }
+  html.js .dk-marke { min-width: 0; }
+  html.js .dk-marke__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* ---------- Aufklappmenü „Werkzeuge“ (immer dunkel wie im Entwurf) ---------- */
+.dk-aufklapp {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% - 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 2 * var(--dk-rand, clamp(20px, 4vw, 48px))), clamp(1100px, 70vw, 1800px));
+  padding: clamp(24px, 2vw, 48px);
+  border-radius: 18px;
+  background: rgb(6 23 24 / 0.97);
+  border: 1px solid rgb(195 213 211 / 0.18);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+  color: var(--dk-weiss);
+  --dk-fokus: var(--dk-kupfer-hell);
+  text-align: left;
+}
+.dk-aufklapp__innen { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 28px 32px; }
+.dk-menue__kategorie { display: flex; flex-direction: column; gap: 10px; }
+.dk-menue__kategoriename { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dk-kupfer-hell); }
+.dk-menue__liste { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.dk-menue__link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  margin: 0 -12px;
+  border-radius: 10px;
+  color: var(--dk-weiss);
+  text-decoration: none;
+}
+.dk-menue__link:hover { background: rgb(255 255 255 / 0.06); color: var(--dk-weiss); }
+.dk-menue__link:hover .dk-menue__name { text-decoration: underline; text-underline-offset: 0.2em; }
+.dk-menue__link[aria-current="page"] { background: rgb(232 185 138 / 0.1); box-shadow: inset 3px 0 0 var(--dk-kupfer-hell); }
+.dk-menue__name { font-size: clamp(17px, 16px + 0.15vw, 20px); font-weight: 600; }
+.dk-menue__kurz { font-size: 14px; line-height: 1.45; color: var(--dk-nacht-leise); }
+.dk-menue__etikett,
+.dk-menue__aktuell { margin-left: 6px; padding: 1px 8px; border: 1px solid rgb(195 213 211 / 0.35); border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--dk-nacht-leise); white-space: nowrap; }
+.dk-menue__aktuell { border-color: var(--dk-kupfer-hell); color: var(--dk-kupfer-hell); }
+.dk-menue__bald { font-size: 15px; color: var(--dk-nacht-bald); }
+
+/* ---------- Vollbild-Menü (unter 1000 px, immer dunkel) ---------- */
+.dk-vollmenue {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 24px var(--dk-rand, clamp(20px, 4vw, 48px)) 40px;
+  overflow: auto;
+  background: var(--dk-nacht);
+  color: var(--dk-weiss);
+  text-align: left;
+  /* Schalter im Menü mit den dunklen Werten, unabhängig vom Schema der Seite */
+  --dk-fokus: var(--dk-kupfer-hell);
+  --dk-kopf-text: #ffffff;
+  --dk-pill: rgb(255 255 255 / 0.08);
+  --dk-pill-hover: rgb(255 255 255 / 0.16);
+  --dk-schalter-an-hg: #e9efed;
+  --dk-schalter-an-text: #0f3b3d;
+  --dk-schalter-aus-text: #c3d5d3;
+}
+.dk-vollmenue__kopf { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.dk-vollmenue__marke {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--dk-schrift-titel);
+  font-weight: 600;
+  font-size: clamp(16px, 4.4vw, 20px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dk-vollmenue__einstellungen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.dk-vollmenue__sprache,
+.dk-vollmenue__zu {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font: 600 15px/1 var(--dk-schrift);
+  text-decoration: none;
+  cursor: pointer;
+}
+.dk-vollmenue__sprache { border: 1px solid rgb(255 255 255 / 0.3); color: var(--dk-weiss); }
+.dk-vollmenue__sprache:hover { color: var(--dk-kupfer-hell); }
+.dk-vollmenue__zu { border: 0; padding: 0 22px; background: var(--dk-kupfer-hell); color: var(--dk-petrol); font-size: 16px; }
+.dk-vollmenue__nav { display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-start; }
+.dk-vollmenue__haupt { flex: 1 1 260px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.dk-vollmenue__haupt a {
+  display: inline-block;
+  min-height: 44px;
+  font-family: var(--dk-schrift-titel);
+  font-size: clamp(36px, 25.6px + 3vw, 72px);
+  line-height: 1.2;
+  color: var(--dk-weiss);
+  text-decoration: none;
+}
+.dk-vollmenue__haupt a:hover { color: var(--dk-kupfer-hell); }
+.dk-vollmenue__kategorien { flex: 999 1 560px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 32px 28px; }
+.dk-vollmenue .dk-menue__link { padding: 6px 12px; min-height: 44px; justify-content: center; }
+.dk-vollmenue .dk-menue__name { font-size: 19px; font-weight: 400; }
+.dk-vollmenue .dk-menue__bald { font-size: 17px; }
+.dk-vollmenue__lokal { margin: auto 0 0; font-size: 14px; color: var(--dk-nacht-bald); }
+
+@media (prefers-reduced-motion: reduce) {
+  .dk-icon--winkel { transition: none; }
+}

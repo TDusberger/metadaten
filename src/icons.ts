@@ -25,8 +25,6 @@ const PFADE = {
   schliessen: '<path d="M6 6l12 12M18 6 6 18"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   schloss: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2"/>',
-  mond: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
-  sonne: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
 } as const;
 
 export type IconName = keyof typeof PFADE;
@@ -38,5 +36,4 @@ export function icon(name: IconName, klasse = "icon"): string {
 export const ART_ICON: Record<Art, IconName> = { dokument: "dokument", tabelle: "tabelle", praesentation: "praesentation", foto: "foto", pdf: "pdf" };
 export const GRUPPEN_ICON: Record<Gruppe, IconName> = { personen: "personen", organisation: "organisation", ort: "ort", zeit: "zeit", weitere: "weitere" };
 
-/** Logo „Schlüsselloch“ wie www.dusberger.com (Farben als SVG-Attribute, kein style-Attribut – CSP). */
-export const LOGO = '<svg viewBox="0 0 100 100" width="30" height="30" aria-hidden="true" focusable="false"><rect x="14" y="14" width="72" height="72" rx="20" fill="none" stroke="#ffffff" stroke-width="8"/><circle cx="50" cy="43" r="11" fill="#e8b98a"/><path d="M44.5 50 L40 70 H60 L55.5 50 Z" fill="#e8b98a"/></svg>';
+// Logo „Schlüsselloch“ und Hell/Dunkel-Symbole kommen aus der gemeinsamen Kopfleiste (src/gemeinsam/kopf).

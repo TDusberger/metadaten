@@ -1,7 +1,9 @@
 import { defineConfig, type Plugin } from "vite";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { icon, LOGO, type IconName } from "./src/icons.ts";
+import { icon, type IconName } from "./src/icons.ts";
+// Gemeinsame Kopfleiste (Kopie aus dusberger-com, nicht von Hand ändern – siehe src/gemeinsam/kopf/LIESMICH.md)
+import { kopfHtml } from "./src/gemeinsam/kopf/kopf.ts";
 
 const WURZEL = import.meta.dirname;
 
@@ -31,7 +33,7 @@ function lizenzenHtml(): string {
   return `<ul class="lizenzliste">${[...eintraege, ...schriften].join("")}</ul>`;
 }
 
-/** Ersetzt {{icon:name}} und {{lizenzen}} in index.html; unbekannte Platzhalter = Build-Fehler. */
+/** Ersetzt {{kopf}}, {{jahr}}, {{icon:name}} und {{lizenzen}} in index.html; unbekannte Platzhalter = Build-Fehler. */
 function platzhalter(): Plugin {
   return {
     name: "platzhalter",
@@ -40,7 +42,8 @@ function platzhalter(): Plugin {
       handler: (html) =>
         html.replace(/\{\{([\w:]+)\}\}/g, (m, k: string) => {
           if (k === "lizenzen") return lizenzenHtml();
-          if (k === "logo") return LOGO;
+          if (k === "kopf") return kopfHtml({ sprache: "de", aktuell: "metadaten" });
+          if (k === "jahr") return String(new Date().getFullYear());
           if (k.startsWith("icon:")) return icon(k.slice(5) as IconName);
           throw new Error(`Unbekannter Platzhalter ${m} in index.html`);
         }),

@@ -1,5 +1,11 @@
 /* Metadaten entfernen – Gestaltung wie www.dusberger.com (Farben Petrol #0F3B3D / Kupfer #9A5414, Inter und
-   Source Serif 4 lokal, helles und dunkles Farbschema). Keine externen Ressourcen. */
+   Source Serif 4 lokal, helles und dunkles Farbschema). Keine externen Ressourcen.
+   Farbschema: Standard dunkel (unabhängig von prefers-color-scheme); hell nur bei
+   data-farbschema="hell" am <html> (Schalter der gemeinsamen Kopfleiste, gespeichert im localStorage,
+   vor dem CSS gesetzt von /farbschema.js). Kopfleiste und Menüs: gemeinsames Modul
+   src/gemeinsam/kopf (nicht von Hand ändern). */
+
+@import "./gemeinsam/kopf/kopf.css";
 
 /* ---------- Schriften (Lateinisch-Teilmenge, Fontsource 5.3.0, SIL OFL 1.1) ---------- */
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/inter-latin-400-normal.woff2") format("woff2"); }
@@ -65,59 +71,15 @@
   /* Wächst auf breiten Bildschirmen mit (bis 1600 px), damit kein schmaler Streifen bleibt */
   --breite: clamp(960px, 62vw, 1600px);
   --rand-aussen: clamp(1rem, 4vw, 1.5rem);
+  /* Gemeinsame Kopfleiste bündig mit dem Inhalt */
+  --dk-breite: var(--breite);
+  --dk-rand: var(--rand-aussen);
   color-scheme: light;
 }
 
-/* Dunkles Schema: folgt dem System, solange keine Wahl gespeichert ist (data-farbschema am <html>,
-   gesetzt von /farbschema.js vor dem CSS). Beide Blöcke müssen identische Werte haben
-   (prüft scripts/check-build.mjs). */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-farbschema="hell"]) {
-    /* Dunkles Schema wie www.dusberger.com (Kopf- und Fußleiste bleiben Petrol) */
-    --hg: #071a1b;
-    --flaeche: #0c2b2d;
-    --flaeche-2: #0f3234;
-    --text: #e9efed;
-    --text-leise: #a8bcb8;
-    --text-fuss: #a8bcb8;
-    --linie: rgba(195, 213, 211, 0.2);
-    --rand: rgba(195, 213, 211, 0.2);
-    --akzent: #e8b98a;
-    --link: #e8b98a;
-    --link-hover: #f3d3b0;
-    --icon-hg: rgba(232, 185, 138, 0.12);
-    --icon: #e8b98a;
-    --knopf-hg: #e8b98a;
-    --knopf-hg-hover: #f0cba6;
-    --knopf-text: #0f3b3d;
-    --zweit-hg: #0c2b2d;
-    --zweit-hg-hover: #133a3c;
-    --zweit-rand: #5d7774;
-    --zweit-text: #e9efed;
-    --gruen-hg: #12301f;
-    --gruen-text: #9fd8ab;
-    --gruen-rand: #2f6b44;
-    --grau-hg: #133a3c;
-    --grau-text: #a8bcb8;
-    --kupfer-flaeche: #e8b98a;
-    --kupfer-flaeche-text: #0f3b3d;
-    --ort-hg: #3b1714;
-    --ort-rand: #c0473a;
-    --ort-text: #ffb4a8;
-    --gelb-hg: #332a0c;
-    --gelb-rand: #8a6d1f;
-    --gelb-text: #f4d58a;
-    --auswahl-hg: #e8b98a;
-    --auswahl-text: #0f3b3d;
-    --schalter-knopf: #0c2b2d;
-    --fokus: #e8b98a;
-    --schatten: 0 10px 30px rgb(0 0 0 / 0.45);
-    --leiste-schatten: 0 -8px 24px rgb(0 0 0 / 0.45);
-    color-scheme: dark;
-  }
-  :root:not([data-farbschema="hell"]) ::selection { background: #e8b98a; color: #0f3b3d; }
-}
-:root[data-farbschema="dunkel"] {
+/* Dunkles Schema – Standard, solange nicht „hell“ gewählt ist (unabhängig von prefers-color-scheme).
+   Ein einziger Block; scripts/check-build.mjs prüft das. */
+:root:not([data-farbschema="hell"]) {
   /* Dunkles Schema wie www.dusberger.com (Kopf- und Fußleiste bleiben Petrol) */
   --hg: #071a1b;
   --flaeche: #0c2b2d;
@@ -160,7 +122,7 @@
   --leiste-schatten: 0 -8px 24px rgb(0 0 0 / 0.45);
   color-scheme: dark;
 }
-:root[data-farbschema="dunkel"] ::selection { background: #e8b98a; color: #0f3b3d; }
+:root:not([data-farbschema="hell"]) ::selection { background: #e8b98a; color: #0f3b3d; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -185,35 +147,12 @@ a:hover { color: var(--link-hover); }
 .springen { position: absolute; left: 8px; top: -60px; z-index: 30; padding: 12px 16px; background: var(--flaeche); color: var(--link); border-radius: 8px; }
 .springen:focus { top: 8px; }
 
-.leiste__innen, .haupt, .fuss__innen, .aktionsleiste__innen {
+.haupt, .fuss__innen, .aktionsleiste__innen {
   width: 100%;
   max-width: var(--breite);
   margin-inline: auto;
   padding-inline: var(--rand-aussen);
 }
-
-/* ---------- Kopfleiste ---------- */
-.leiste { background: var(--petrol); color: var(--weiss); --fokus: var(--kupfer-hell); }
-.leiste__innen { padding-block: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-
-/* Schalter Hell/Dunkel (auf dem Petrol-Band, in beiden Schemata gleich) */
-.farbschema { flex: none; display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.08); }
-.farbschema__knopf {
-  display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
-  border: 0; border-radius: 9px; background: transparent; color: var(--petrol-text); cursor: pointer;
-}
-.farbschema__knopf:hover { color: var(--kupfer-hell); }
-.farbschema__knopf[aria-pressed="true"] { background: #e9efed; color: var(--petrol); }
-.farbschema__knopf .icon { width: 18px; height: 18px; }
-.marke { display: flex; align-items: center; gap: 12px; min-height: 44px; color: var(--weiss); text-decoration: none; }
-.marke:hover { color: var(--weiss); }
-.marke__zeichen {
-  flex: none; display: flex; align-items: center; justify-content: center;
-  width: 40px; height: 40px; border-radius: 10px;
-  background: var(--petrol);
-}
-.marke__zeichen svg { display: block; width: 30px; height: 30px; }
-.marke__name { font-family: var(--schrift-titel); font-weight: 600; font-size: 20px; letter-spacing: -0.01em; }
 
 /* ---------- Hauptbereich ---------- */
 .haupt { flex: 1; padding-block: 32px 48px; display: flex; flex-direction: column; gap: 24px; }
@@ -378,7 +317,8 @@ a:hover { color: var(--link-hover); }
 .ergebnis-hinweis { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--gelb-text); background: var(--gelb-hg); border: 1px solid var(--gelb-rand); border-radius: 10px; padding: 10px 12px; }
 
 /* ---------- Feste Leiste unten ---------- */
-.aktionsleiste { position: fixed; inset: auto 0 0 0; z-index: 20; background: var(--flaeche); border-top: 1px solid var(--rand); box-shadow: var(--leiste-schatten); }
+/* z-index unter der Kopfleiste (5, Aufklappmenü darin) und dem Vollbild-Menü (20) der gemeinsamen Kopfleiste */
+.aktionsleiste { position: fixed; inset: auto 0 0 0; z-index: 4; background: var(--flaeche); border-top: 1px solid var(--rand); box-shadow: var(--leiste-schatten); }
 .aktionsleiste__innen { padding-block: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .aktionsleiste__text { margin: 0; font-size: 14px; color: var(--text-leise); }
 
@@ -390,6 +330,7 @@ a:hover { color: var(--link-hover); }
 body.mit-leiste .fuss { padding-bottom: var(--leiste-hoehe, 96px); }
 .fuss__innen { padding-block: 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 0 24px; font-size: 15px; }
 .fuss__links { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.fuss__copy { margin: 0; min-height: 44px; display: flex; align-items: center; color: var(--fuss-text); font-weight: 600; }
 .fuss__text { margin: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; color: var(--fuss-text); }
 .fuss__text .icon { color: var(--kupfer-hell); }
 .fuss__nav { flex: none; display: flex; flex-wrap: wrap; gap: 4px; margin-right: -12px; }
