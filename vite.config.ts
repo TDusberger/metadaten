@@ -16,7 +16,7 @@ export const LIZENZEN = [
 ] as const;
 const SCHRIFTEN = [
   { name: "Inter", datei: "src/fonts/OFL-Inter.txt" },
-  { name: "Space Grotesk", datei: "src/fonts/OFL-Space-Grotesk.txt" },
+  { name: "Source Serif 4", datei: "src/fonts/OFL-Source-Serif-4.txt" },
 ];
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[z]!);

@@ -147,10 +147,24 @@ export async function ausfuehren() {
       const fokus = await page.evaluate(() => { const a = document.activeElement, s = getComputedStyle(a); const m = s.outlineColor.match(/\d+/g).map(Number); return { text: a.textContent.trim(), stil: s.outlineStyle, breite: parseFloat(s.outlineWidth), farbe: "#" + m.slice(0, 3).map((x) => x.toString(16).padStart(2, "0")).join("") }; });
       g.pruefe("Fußzeile: Links mit sichtbarem Fokus (Rahmen ≥ 2 px, Kontrast zum Blau ≥ 3:1)", fokus.text === "Impressum" && fokus.stil !== "none" && fokus.breite >= 2 && kontrast(fokus.farbe, "#1f2a5c") >= 3, JSON.stringify(fokus));
     }
+    const schriften = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const stil = (e) => getComputedStyle(e);
+      const familie = (e) => stil(e).fontFamily.split(",")[0].replaceAll('"', "").trim();
+      const titel = [...document.querySelectorAll("h1, h2, h3, h4, .marke__name, .marke__zeichen")];
+      return {
+        titel: [...new Set(titel.map((e) => `${familie(e)} ${stil(e).fontWeight}`))],
+        text: familie(document.body),
+        geladen: [...document.fonts].filter((f) => f.status === "loaded").map((f) => `${f.family.replaceAll('"', "")} ${f.weight}`),
+      };
+    });
+    g.pruefe("Schriften wie www.dusberger.com: Überschriften und Marke in Source Serif 4 (nur 400/600), Text in Inter, kein Space Grotesk",
+      schriften.titel.length > 0 && schriften.titel.every((s) => /^Source Serif 4 (400|600)$/.test(s)) && schriften.text === "Inter" &&
+        schriften.geladen.includes("Source Serif 4 600") && !schriften.geladen.some((s) => /Space Grotesk/.test(s)), JSON.stringify(schriften));
     await page.click("#lizenzen > summary");
     const liz = await page.textContent("#lizenzen");
-    g.pruefe("Lizenzen: fflate, pdf-lib (samt pako, standard-fonts, upng, tslib), Inter, Space Grotesk mit Lizenztext",
-      ["fflate", "pdf-lib", "pako", "@pdf-lib/standard-fonts", "@pdf-lib/upng", "tslib", "Inter", "Space Grotesk"].every((n) => liz.includes(n)) && /Permission is hereby granted/.test(liz) && /SIL OPEN FONT LICENSE/i.test(liz));
+    g.pruefe("Lizenzen: fflate, pdf-lib (samt pako, standard-fonts, upng, tslib), Inter, Source Serif 4 mit Lizenztext",
+      ["fflate", "pdf-lib", "pako", "@pdf-lib/standard-fonts", "@pdf-lib/upng", "tslib", "Inter", "Source Serif 4"].every((n) => liz.includes(n)) && /Permission is hereby granted/.test(liz) && /SIL OPEN FONT LICENSE/i.test(liz));
     await page.click("#lizenzen > summary");
 
     g.abschnitt("Zustand „Befund“ mit vielen Dateien");

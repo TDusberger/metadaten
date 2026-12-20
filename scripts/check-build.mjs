@@ -43,7 +43,7 @@ if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(htmlOhneText)) fehler("index.html: Inli
 if (/<style\b/i.test(htmlOhneText)) fehler("index.html: <style>-Block (CSP style-src 'self')");
 if (/\sstyle\s*=/i.test(htmlOhneText)) fehler("index.html: style-Attribut (CSP style-src 'self')");
 if (/\{\{[\w:]+\}\}/.test(html)) fehler("index.html: offener Platzhalter");
-for (const name of ["fflate", "pdf-lib", "pako", "Inter", "Space Grotesk"]) if (!html.includes(`<b>${name}</b>`)) fehler(`index.html: Lizenz für ${name} fehlt`);
+for (const name of ["fflate", "pdf-lib", "pako", "Inter", "Source Serif 4"]) if (!html.includes(`<b>${name}</b>`)) fehler(`index.html: Lizenz für ${name} fehlt`);
 for (const d of dateien.filter((d) => /\.js$/.test(d))) {
   const s = text(d);
   if (/\beval\s*\(|\bnew\s+Function\s*\(/.test(s)) fehler(`${d}: enthält eval/new Function`);
@@ -60,6 +60,10 @@ else if (text(einstieg).includes(PDFLIB)) fehler("pdf-lib steckt im Einstiegsskr
 if (pdfChunk.length !== 1) fehler(`pdf-lib: ${pdfChunk.length} eigene Dateien gefunden, erwartet 1`);
 for (const d of ["favicon.svg", "favicon.ico"]) if (!dateien.includes(d)) fehler(`Pflichtdatei fehlt: ${d}`);
 for (const d of dateien) if (d.split("/").pop() === ".htaccess") fehler(`${d}: .htaccess gehört nicht in dist (Hosting auf Vercel)`);
+// Schriften wie auf www.dusberger.com: Inter und Source Serif 4 (400/600), kein Space Grotesk mehr
+for (const d of dateien) if (/space-?grotesk/i.test(d)) fehler(`${d}: Space-Grotesk-Datei in dist`);
+for (const d of dateien.filter((d) => /\.(html|css|js)$/.test(d))) if (/space.?grotesk/i.test(text(d))) fehler(`${d}: Verweis auf Space Grotesk`);
+for (const s of ["source-serif-4-latin-400-normal", "source-serif-4-latin-600-normal"]) if (!dateien.some((d) => d.startsWith(`assets/${s}`) && d.endsWith(".woff2"))) fehler(`Schrift fehlt in dist/assets: ${s}.woff2`);
 
 const kb = Math.round(dateien.reduce((s, d) => s + statSync(join(OUT, d)).size, 0) / 1024);
 if (probleme.length) {
