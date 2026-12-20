@@ -2,6 +2,7 @@
 <html lang="de">
   <head>
     <meta charset="utf-8">
+    <script src="/farbschema.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Metadaten entfernen – Dusberger · Werkzeuge</title>
     <meta name="description" content="Autor, Firma, Aufnahmeort, Kamera und Bearbeitungszeit aus Word-, Excel-, PowerPoint-Dateien, Fotos und PDFs entfernen – lokal im Browser, ohne Upload.">
@@ -10,7 +11,7 @@
     <link rel="preload" href="/src/fonts/source-serif-4-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon.ico" sizes="32x32">
-    <meta name="color-scheme" content="light">
+    <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#0f3b3d">
     <script type="module" src="/src/main.ts"></script>
   </head>
@@ -19,9 +20,13 @@
     <header class="leiste">
       <div class="leiste__innen">
         <a class="marke" href="https://www.dusberger.com">
-          <span class="marke__zeichen" aria-hidden="true">TD</span>
+          <span class="marke__zeichen" aria-hidden="true">{{logo}}</span>
           <span class="marke__name">Dusberger · Werkzeuge</span>
         </a>
+        <div class="farbschema" id="farbschema" role="group" aria-label="Darstellung" hidden>
+          <button type="button" class="farbschema__knopf" data-wahl="dunkel" aria-label="Dunkel" aria-pressed="false">{{icon:mond}}</button>
+          <button type="button" class="farbschema__knopf" data-wahl="hell" aria-label="Hell" aria-pressed="false">{{icon:sonne}}</button>
+        </div>
       </div>
     </header>
 

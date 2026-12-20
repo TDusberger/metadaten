@@ -42,12 +42,15 @@ export async function ausfuehren() {
   g.pruefe("Cache: / und /index.html no-cache", cache("/") === "no-cache" && cache("/index.html") === "no-cache");
   const assets = dateien.filter((p) => p.startsWith("/assets/"));
   g.pruefe(`Cache: ${assets.length} Dateien in /assets (mit Inhalts-Hash) 1 Jahr immutable`, assets.length >= 8 && assets.every((p) => /-[\w-]{8}\.\w+$/.test(p) && cache(p) === "public, max-age=31536000, immutable"), assets.join(", "));
+  g.pruefe("Cache: /farbschema.js no-cache (Dateiname ohne Inhalts-Hash)", dateien.includes("/farbschema.js") && cache("/farbschema.js") === "no-cache");
   g.pruefe("Cache: Favicons 1 Woche", ["/favicon.svg", "/favicon.ico"].every((p) => cache(p) === "public, max-age=604800"));
   const ohneCache = pfade.filter((p) => !cache(p));
   g.pruefe("Jede ausgelieferte Datei hat eine Cache-Regel", !ohneCache.length, ohneCache.join(", "));
   g.pruefe("Kein Content-Type in vercel.json (setzt Vercel selbst)", !VERCEL_JSON.headers.flatMap((r) => r.headers).some((x) => /^content-type$/i.test(x.key)));
-  g.pruefe("Keine Cookies, kein Tracking: kein Set-Cookie, kein document.cookie/localStorage im Code",
+  // localStorage nur für die Wahl Hell/Dunkel (Schlüssel „farbschema“), sonst nichts
+  const ohneFarbschema = (t) => t.replace(/localStorage\.(?:get|set)Item\(\s*["'`]farbschema["'`]/g, "");
+  g.pruefe("Keine Cookies, kein Tracking: kein Set-Cookie, kein document.cookie/sessionStorage/indexedDB, localStorage nur für „farbschema“",
     !VERCEL_JSON.headers.flatMap((r) => r.headers).some((x) => /cookie/i.test(x.key)) &&
-      dateien.filter((d) => d.endsWith(".js")).every((d) => !/document\.cookie|localStorage|sessionStorage|indexedDB/.test(readFileSync(join(DIST, d), "utf8"))));
+      dateien.filter((d) => d.endsWith(".js")).every((d) => !/document\.cookie|localStorage|sessionStorage|indexedDB/.test(ohneFarbschema(readFileSync(join(DIST, d), "utf8")))));
   return g;
 }

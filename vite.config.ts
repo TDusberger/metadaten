@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { icon, type IconName } from "./src/icons.ts";
+import { icon, LOGO, type IconName } from "./src/icons.ts";
 
 const WURZEL = import.meta.dirname;
 
@@ -40,6 +40,7 @@ function platzhalter(): Plugin {
       handler: (html) =>
         html.replace(/\{\{([\w:]+)\}\}/g, (m, k: string) => {
           if (k === "lizenzen") return lizenzenHtml();
+          if (k === "logo") return LOGO;
           if (k.startsWith("icon:")) return icon(k.slice(5) as IconName);
           throw new Error(`Unbekannter Platzhalter ${m} in index.html`);
         }),

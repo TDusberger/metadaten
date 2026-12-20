@@ -1,6 +1,7 @@
 // Oberfläche: ein Fenster mit drei Zuständen – leer, Befund, Ergebnis.
 // Alles läuft lokal; Dateien werden nur gelesen, Ergebnisse als Blob-Download angeboten.
 import "./style.css";
+import { farbschemaEinrichten } from "./farbschema.ts";
 import { zipSync } from "fflate";
 import { bereinigterName, erkennen } from "./formate/index.ts";
 import { ART_ICON, GRUPPEN_ICON, icon } from "./icons.ts";
@@ -591,3 +592,5 @@ window.addEventListener("drop", (ev) => {
 new ResizeObserver(() => document.documentElement.style.setProperty("--leiste-hoehe", `${Math.ceil(el.leiste.getBoundingClientRect().height)}px`)).observe(el.leiste);
 
 zeigen();
+
+farbschemaEinrichten();

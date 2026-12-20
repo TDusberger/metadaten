@@ -73,7 +73,9 @@ src/zusammenfassung.ts  Vergleich vorher/nachher → „Entfernt · Ersetzt · G
 src/formate/          ooxml.ts, jpeg.ts, png.ts, webp.ts, pdf.ts, exif.ts (TIFF lesen/schreiben),
                       xmp.ts (XMP/IPTC), xml.ts, bytes.ts, index.ts (Erkennung am Inhalt)
 src/icons.ts          Symbole (Inline-SVG)
-src/style.css         Gestaltung wie www.dusberger.com (Petrol & Kupfer, nur hell), Schriften lokal (src/fonts)
+src/style.css         Gestaltung wie www.dusberger.com (Petrol & Kupfer, hell und dunkel, Breite bis 1600 px), Schriften lokal (src/fonts)
+src/farbschema.ts     Schalter Hell/Dunkel in der Kopfleiste (Wahl im localStorage „farbschema“, keine Cookies)
+public/farbschema.js  setzt die gespeicherte Wahl vor dem CSS (kein Aufblitzen; eigene Datei wegen CSP)
 vite.config.ts        Build; setzt Symbole und Lizenztexte (aus node_modules) in index.html ein
 scripts/check-build.mjs  Prüft dist/: keine externen Ressourcen, CSP-tauglich, pdf-lib nachgeladen
 vercel.json           Header, CSP, Cache-Regeln
@@ -108,8 +110,8 @@ npm test           # baut und führt alle Tests aus
 - **Oberfläche (Edge headless):** über `tests/vercel-server.mjs` mit den Headern aus `vercel.json`.
   Ganzer Ablauf mit Klicks, „Für alle Dateien übernehmen“, Downloads und ZIP, deren Bytes geprüft
   werden; keine CSP-Verstöße, keine externen Anfragen, keine Konsolenfehler; Kontrast, Zielgrößen
-  ≥ 44 px, kein Überlauf bei 375/1280 px; ein dunkel eingestelltes System ändert keine Farbe (kein
-  Dunkelmodus). Screenshots unter `tests/.tmp/screenshots`.
+  ≥ 44 px, kein Überlauf bei 375–3840 px; helles und dunkles Schema (dunkles System → dunkles Schema
+  vollständig, Kontrast in beiden), Schalter Hell/Dunkel, kein Aufblitzen, Logo, Fokusring. Screenshots unter `tests/.tmp/screenshots`.
 - **Office per COM** (`tests/office.ps1`): Word, Excel und PowerPoint öffnen Originale und Ausgaben
   unsichtbar und schreibgeschützt. Geprüft werden Kommentare, Änderungen, Autoren und sichtbarer
   Text. Beschädigte Dateien dienen als Gegenprobe. Ohne Office: `METADATEN_OHNE_OFFICE=1` überspringt

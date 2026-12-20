@@ -1,5 +1,5 @@
 /* Metadaten entfernen – Gestaltung wie www.dusberger.com (Farben Petrol #0F3B3D / Kupfer #9A5414, Inter und
-   Source Serif 4 lokal, nur helles Farbschema). Keine externen Ressourcen. */
+   Source Serif 4 lokal, helles und dunkles Farbschema). Keine externen Ressourcen. */
 
 /* ---------- Schriften (Lateinisch-Teilmenge, Fontsource 5.3.0, SIL OFL 1.1) ---------- */
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/inter-latin-400-normal.woff2") format("woff2"); }
@@ -29,12 +29,14 @@
   --rand: #d5dedb;
   --akzent: #9a5414;
   --link: #0f3b3d;
+  --link-hover: #9a5414;
   --icon-hg: #e3ecea;
   --icon: #0f3b3d;
   --knopf-hg: #0f3b3d;
   --knopf-hg-hover: #164c4e;
   --knopf-text: #ffffff;
   --zweit-hg: #ffffff;
+  --zweit-hg-hover: #ffffff;
   --zweit-rand: #a9bab6;
   --zweit-text: #0f3b3d;
   /* Statusfarben bedeutungsgleich: grün = ok, gelb = Warnung/auffällig, rot = deutlich/Ort */
@@ -53,17 +55,112 @@
   --gelb-text: #3d3000;
   --auswahl-hg: #0f3b3d;
   --auswahl-text: #ffffff;
+  --schalter-knopf: #ffffff;
   --fokus: #9a5414;
   --schatten: 0 10px 30px rgb(15 40 40 / 0.1);
   --leiste-schatten: 0 -8px 24px rgb(15 40 40 / 0.12);
 
   --schrift: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --schrift-titel: "Source Serif 4", Georgia, "Times New Roman", serif;
-  --breite: 960px;
+  /* Wächst auf breiten Bildschirmen mit (bis 1600 px), damit kein schmaler Streifen bleibt */
+  --breite: clamp(960px, 62vw, 1600px);
   --rand-aussen: clamp(1rem, 4vw, 1.5rem);
-  /* Bewusst kein Dunkelmodus – wie www.dusberger.com */
   color-scheme: light;
 }
+
+/* Dunkles Schema: folgt dem System, solange keine Wahl gespeichert ist (data-farbschema am <html>,
+   gesetzt von /farbschema.js vor dem CSS). Beide Blöcke müssen identische Werte haben
+   (prüft scripts/check-build.mjs). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-farbschema="hell"]) {
+    /* Dunkles Schema wie www.dusberger.com (Kopf- und Fußleiste bleiben Petrol) */
+    --hg: #071a1b;
+    --flaeche: #0c2b2d;
+    --flaeche-2: #0f3234;
+    --text: #e9efed;
+    --text-leise: #a8bcb8;
+    --text-fuss: #a8bcb8;
+    --linie: rgba(195, 213, 211, 0.2);
+    --rand: rgba(195, 213, 211, 0.2);
+    --akzent: #e8b98a;
+    --link: #e8b98a;
+    --link-hover: #f3d3b0;
+    --icon-hg: rgba(232, 185, 138, 0.12);
+    --icon: #e8b98a;
+    --knopf-hg: #e8b98a;
+    --knopf-hg-hover: #f0cba6;
+    --knopf-text: #0f3b3d;
+    --zweit-hg: #0c2b2d;
+    --zweit-hg-hover: #133a3c;
+    --zweit-rand: #5d7774;
+    --zweit-text: #e9efed;
+    --gruen-hg: #12301f;
+    --gruen-text: #9fd8ab;
+    --gruen-rand: #2f6b44;
+    --grau-hg: #133a3c;
+    --grau-text: #a8bcb8;
+    --kupfer-flaeche: #e8b98a;
+    --kupfer-flaeche-text: #0f3b3d;
+    --ort-hg: #3b1714;
+    --ort-rand: #c0473a;
+    --ort-text: #ffb4a8;
+    --gelb-hg: #332a0c;
+    --gelb-rand: #8a6d1f;
+    --gelb-text: #f4d58a;
+    --auswahl-hg: #e8b98a;
+    --auswahl-text: #0f3b3d;
+    --schalter-knopf: #0c2b2d;
+    --fokus: #e8b98a;
+    --schatten: 0 10px 30px rgb(0 0 0 / 0.45);
+    --leiste-schatten: 0 -8px 24px rgb(0 0 0 / 0.45);
+    color-scheme: dark;
+  }
+  :root:not([data-farbschema="hell"]) ::selection { background: #e8b98a; color: #0f3b3d; }
+}
+:root[data-farbschema="dunkel"] {
+  /* Dunkles Schema wie www.dusberger.com (Kopf- und Fußleiste bleiben Petrol) */
+  --hg: #071a1b;
+  --flaeche: #0c2b2d;
+  --flaeche-2: #0f3234;
+  --text: #e9efed;
+  --text-leise: #a8bcb8;
+  --text-fuss: #a8bcb8;
+  --linie: rgba(195, 213, 211, 0.2);
+  --rand: rgba(195, 213, 211, 0.2);
+  --akzent: #e8b98a;
+  --link: #e8b98a;
+  --link-hover: #f3d3b0;
+  --icon-hg: rgba(232, 185, 138, 0.12);
+  --icon: #e8b98a;
+  --knopf-hg: #e8b98a;
+  --knopf-hg-hover: #f0cba6;
+  --knopf-text: #0f3b3d;
+  --zweit-hg: #0c2b2d;
+  --zweit-hg-hover: #133a3c;
+  --zweit-rand: #5d7774;
+  --zweit-text: #e9efed;
+  --gruen-hg: #12301f;
+  --gruen-text: #9fd8ab;
+  --gruen-rand: #2f6b44;
+  --grau-hg: #133a3c;
+  --grau-text: #a8bcb8;
+  --kupfer-flaeche: #e8b98a;
+  --kupfer-flaeche-text: #0f3b3d;
+  --ort-hg: #3b1714;
+  --ort-rand: #c0473a;
+  --ort-text: #ffb4a8;
+  --gelb-hg: #332a0c;
+  --gelb-rand: #8a6d1f;
+  --gelb-text: #f4d58a;
+  --auswahl-hg: #e8b98a;
+  --auswahl-text: #0f3b3d;
+  --schalter-knopf: #0c2b2d;
+  --fokus: #e8b98a;
+  --schatten: 0 10px 30px rgb(0 0 0 / 0.45);
+  --leiste-schatten: 0 -8px 24px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+}
+:root[data-farbschema="dunkel"] ::selection { background: #e8b98a; color: #0f3b3d; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -80,7 +177,7 @@ body {
 }
 [hidden] { display: none !important; }
 a { color: var(--link); text-underline-offset: 0.18em; }
-a:hover { color: var(--akzent); }
+a:hover { color: var(--link-hover); }
 :focus-visible { outline: 3px solid var(--fokus); outline-offset: 3px; border-radius: 4px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .icon { display: block; flex: none; width: 1.25rem; height: 1.25rem; }
@@ -97,15 +194,25 @@ a:hover { color: var(--akzent); }
 
 /* ---------- Kopfleiste ---------- */
 .leiste { background: var(--petrol); color: var(--weiss); --fokus: var(--kupfer-hell); }
-.leiste__innen { padding-block: 14px; display: flex; align-items: center; }
+.leiste__innen { padding-block: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* Schalter Hell/Dunkel (auf dem Petrol-Band, in beiden Schemata gleich) */
+.farbschema { flex: none; display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.08); }
+.farbschema__knopf {
+  display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 9px; background: transparent; color: var(--petrol-text); cursor: pointer;
+}
+.farbschema__knopf:hover { color: var(--kupfer-hell); }
+.farbschema__knopf[aria-pressed="true"] { background: #e9efed; color: var(--petrol); }
+.farbschema__knopf .icon { width: 18px; height: 18px; }
 .marke { display: flex; align-items: center; gap: 12px; min-height: 44px; color: var(--weiss); text-decoration: none; }
 .marke:hover { color: var(--weiss); }
 .marke__zeichen {
   flex: none; display: flex; align-items: center; justify-content: center;
   width: 40px; height: 40px; border-radius: 10px;
-  background: var(--weiss); color: var(--petrol);
-  font-family: var(--schrift-titel); font-weight: 600; font-size: 18px;
+  background: var(--petrol);
 }
+.marke__zeichen svg { display: block; width: 30px; height: 30px; }
 .marke__name { font-family: var(--schrift-titel); font-weight: 600; font-size: 20px; letter-spacing: -0.01em; }
 
 /* ---------- Hauptbereich ---------- */
@@ -113,6 +220,7 @@ a:hover { color: var(--akzent); }
 .haupt:focus { outline: none; }
 .kopf { display: flex; flex-direction: column; gap: 8px; }
 .kopf__titel { margin: 0; font-family: var(--schrift-titel); font-weight: 600; font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem); line-height: 1.15; letter-spacing: -0.02em; }
+@media (min-width: 1600px) { .kopf__titel { font-size: clamp(2.5rem, 0.8rem + 1.7vw, 3.5rem); } }
 .kopf__text { margin: 0; max-width: 46rem; color: var(--text-leise); font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem); }
 
 /* ---------- Knöpfe ---------- */
@@ -128,7 +236,7 @@ a:hover { color: var(--akzent); }
 .knopf--haupt:disabled { opacity: 0.6; cursor: progress; }
 .knopf--gross { min-height: 52px; padding: 0 26px; font-size: 16px; }
 .knopf--zweit { background: var(--zweit-hg); color: var(--zweit-text); border-color: var(--zweit-rand); }
-.knopf--zweit:hover { border-color: var(--zweit-text); color: var(--zweit-text); }
+.knopf--zweit:hover { border-color: var(--zweit-text); color: var(--zweit-text); background: var(--zweit-hg-hover); }
 .knopf--klein { min-height: 44px; padding: 0 14px; font-size: 14px; }
 .knopf .icon { width: 1.125rem; height: 1.125rem; }
 
@@ -209,7 +317,7 @@ a:hover { color: var(--akzent); }
 .inhalte__zeile b { font-weight: 600; }
 .schalter { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; font-weight: 600; font-size: 15px; }
 .schalter input { appearance: none; -webkit-appearance: none; margin: 0; flex: none; position: relative; width: 46px; height: 26px; border-radius: 999px; background: var(--grau-text); cursor: pointer; transition: background-color 0.15s; }
-.schalter input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--weiss); transition: transform 0.15s; }
+.schalter input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--schalter-knopf); transition: transform 0.15s; }
 .schalter input:checked { background: var(--knopf-hg); }
 .schalter input:checked::after { transform: translateX(20px); }
 
@@ -291,6 +399,14 @@ body.mit-leiste .fuss { padding-bottom: var(--leiste-hoehe, 96px); }
 .lizenzen summary { width: fit-content; min-width: 44px; padding-right: 4px; font-size: 14px; cursor: pointer; }
 .lizenzliste { margin: 4px 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; color: var(--fuss-text); }
 .lizenztext { max-height: 220px; overflow: auto; margin: 6px 0 0; padding: 10px; white-space: pre-wrap; font-size: 12px; line-height: 1.45; background: var(--flaeche-2); color: var(--text); border: 1px solid var(--linie); border-radius: 8px; }
+
+/* ---------- Breite Bildschirme ---------- */
+/* Fließtext höchstens ca. 75 Zeichen je Zeile */
+.hinweis-inhalt, .meldung, .ergebnis__text, .inhalte__zeile { max-width: 75ch; }
+/* Ab 1800 px stehen die Karten in zwei Spalten – Bedienelemente bleiben nah am Text */
+@media (min-width: 1800px) {
+  .karten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
 
 @media (max-width: 640px) {
   .haupt { padding-block: 24px 32px; }
