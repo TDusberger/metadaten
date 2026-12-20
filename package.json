@@ -2,6 +2,7 @@
   "name": "metadaten",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Metadaten aus Office-Dateien, Fotos und PDFs entfernen – lokal im Browser (https://metadaten.dusberger.com)",
   "type": "module",
   "scripts": {

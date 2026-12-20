@@ -143,15 +143,6 @@ export const APPS: App[] = [
     url: PLATZHALTER_URL,
     status: "bald",
   },
-  {
-    id: "schulungsportal",
-    kategorie: "dokumente",
-    name: "Schulungsportal",
-    kurzbeschreibung: "[PLATZHALTER – Kurzbeschreibung folgt] Schulungsunterlagen an einem Ort.",
-    en: { name: "Training portal", kurzbeschreibung: "[PLACEHOLDER] Training material in one place." },
-    url: PLATZHALTER_URL,
-    status: "geplant",
-  },
 ];
 
 /** Alle Werkzeuge, die erscheinen ("live" und "bald"). */

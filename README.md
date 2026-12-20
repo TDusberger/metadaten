@@ -161,3 +161,19 @@ nicht an den eigenen Server. Dazu kommen `object-src 'none'`, `form-action 'none
 **Datenschutz:** Die Datenschutzerklärung auf www.dusberger.com sollte die Subdomain und Vercel als
 Hoster abdecken (wie bei den anderen Werkzeugen). Das Werkzeug selbst verarbeitet keine Daten auf dem
 Server.
+
+## Lizenz und Haftung
+
+Der eigene Quellcode dieses Werkzeugs steht unter der **MIT-Lizenz** (siehe [LICENSE](LICENSE)),
+Copyright 2026 Thorsten Dusberger.
+
+- Das Werkzeug wird **kostenlos** und **ohne Gewähr** bereitgestellt – ohne Zusicherung, dass es
+  fehlerfrei ist oder für einen bestimmten Zweck taugt (siehe LICENSE).
+- Es wird **nicht kommerziell** und außerhalb einer Geschäftstätigkeit bereitgestellt: keine
+  Bezahlung, keine Werbung, kein Tracking, keine Gegenleistung in Form von Daten.
+- Fremdbestandteile behalten ihre eigenen Lizenzen; die Texte stehen im Repository und in der
+  ausgelieferten Seite unter „Lizenzen“:
+  - pdf-lib (MIT) samt pako (MIT und Zlib), tslib (0BSD), @pdf-lib/standard-fonts (MIT) und
+    @pdf-lib/upng (MIT); fflate (MIT) – Lizenztexte werden beim Build aus `node_modules` in die Seite
+    übernommen.
+  - Schriften Inter und Source Serif 4 – SIL Open Font License 1.1 (`src/fonts/OFL-*.txt`).
