@@ -18,10 +18,10 @@ localStorage wird von `kopfStarten()` gelöscht.
 npm run kopf-verteilen
 ```
 
-Das kopiert den Ordner nach `src/gemeinsam/kopf/` in metadaten, ki-spuren, pdf-zu-bild und
-screen-recorder (Ordner nebeneinander unter demselben Elternordner), entfernt dort Dateien, die es in
+Das kopiert den Ordner nach `src/gemeinsam/kopf/` in metadaten, ki-spuren, pdf-zu-bild,
+screen-recorder, pdf-ausfuellen und anonymitaets-check (Ordner nebeneinander unter demselben Elternordner), entfernt dort Dateien, die es in
 der Quelle nicht mehr gibt, und schreibt `PRUEFSUMME.txt`. Jedes Werkzeug prüft in `npm test`, dass
-seine Kopie zur Prüfsumme passt; die Startseite prüft, dass alle vier Kopien gleich der Quelle sind.
+seine Kopie zur Prüfsumme passt; die Startseite prüft, dass alle Kopien gleich der Quelle sind.
 In den Werkzeugen danach `npm test` und committen.
 
 | Datei | Inhalt |
@@ -79,12 +79,13 @@ Grundschrift von 15 px hat):
   Kopfleiste, Inhalt und Fußzeile nutzen beide Variablen; eine Aktionsleiste o. ä. sollte sie ebenfalls nutzen.
 - Ist der Inhalt kurz, steht die Fußzeile am unteren Fensterrand; bei langem Inhalt danach. Sie ist nie fixiert.
 
-**Fußzeile** – `fussHtml({ aktuell, lizenzen?, zusatz?, jahr? })`: schieferblaues Band, Schrift 14 px.
+**Fußzeile** – `fussHtml({ aktuell, lizenzen?, zusatz?, klapp?, jahr? })`: schieferblaues Band, Schrift 14 px.
 Links der Hinweis „Verarbeitung lokal im Browser – keine Übertragung, kein Tracking.“ mit „© Jahr
 Thorsten Dusberger“ darunter, rechts in einer Zeile Impressum, Datenschutz (beide auf
 www.dusberger.com, neuer Tab), Quellcode (MIT) (nur mit `quellcode` in `apps.ts`) und Lizenzen (nur mit
 `lizenzen`, ein `<details id="lizenzen">`). `zusatz` setzt eigene Einträge vor „Impressum“ (screen-recorder:
-Knopf „Datenschutz-Hinweis“); dann bricht der Hinweis links zweizeilig um (`dk-fuss--zusatz`). Unter
+Knopf „Datenschutz-Hinweis“); `klapp: { id, titel, html }` setzt dort stattdessen ein Klappfeld, dessen
+Inhalt aufgeklappt über die volle Breite erscheint (pdf-ausfuellen: „Datenschutz-Hinweis“). In beiden Fällen bricht der Hinweis links zweizeilig um (`dk-fuss--zusatz`). Unter
 1000 px: Hinweis, darunter die Links, © am Ende. Alle Links mindestens 44 px hoch. Das Jahr ist das Jahr
 beim Build (der screen-recorder ist statisch und setzt es zur Laufzeit per `textContent`).
 

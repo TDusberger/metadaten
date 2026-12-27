@@ -399,8 +399,8 @@ html.dk-menue-offen .dk-nach-oben { display: none; }
 }
 .dk-fuss__link:hover { color: var(--dk-weiss); }
 .dk-fuss :focus-visible { outline: 2px solid var(--dk-weiss); outline-offset: 2px; border-radius: 3px; }
-.dk-fuss__lizenzen > summary { width: max-content; list-style-position: inside; }
-.dk-fuss__lizenzen[open] { flex-basis: 100%; padding-bottom: 8px; }
+.dk-fuss__klapp > summary { width: max-content; list-style-position: inside; }
+.dk-fuss__klapp[open] { flex-basis: 100%; padding-bottom: 8px; }
 .dk-fuss__lizenzinhalt { color: var(--dk-weiss); }
 .dk-fuss__lizenzinhalt p { max-width: 75ch; margin: 6px 0 !important; }
 .dk-fuss__lizenzinhalt ul { margin: 4px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }

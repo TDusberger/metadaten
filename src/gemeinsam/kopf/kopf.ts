@@ -173,6 +173,11 @@ export interface FussOptionen {
   lizenzen?: string;
   /** Zusätzliche Einträge vor „Impressum“ (fertiges HTML, z. B. ein Knopf „Datenschutz-Hinweis“). */
   zusatz?: string;
+  /**
+   * Zusätzliches Klappfeld vor „Impressum“ (z. B. „Datenschutz-Hinweis“ mit Angaben zu diesem Werkzeug). html ist
+   * fertiges HTML, beim Build erzeugt. Aufgeklappt erscheint der Inhalt über die volle Breite zwischen Hinweis und Links.
+   */
+  klapp?: { id: string; titel: string; html: string };
   /** Jahr hinter „©“; Voreinstellung: Jahr beim Build. */
   jahr?: number;
 }
@@ -190,18 +195,24 @@ export function fussHtml(o: FussOptionen): string {
     ? `\n      <a class="dk-fuss__link" href="${esc(quellcodeVon(o.aktuell))}" rel="noopener">${esc(x.quellcode)}</a>`
     : "";
   const lizenzen = o.lizenzen
-    ? `\n      <details class="dk-fuss__lizenzen" id="lizenzen">
+    ? `\n      <details class="dk-fuss__klapp dk-fuss__lizenzen" id="lizenzen">
         <summary class="dk-fuss__link">${esc(x.lizenzen)}</summary>
         <div class="dk-fuss__lizenzinhalt">${o.lizenzen}</div>
       </details>`
     : "";
-  // Mit eigenem Eintrag (zusatz) ist die Linkzeile länger: dann bricht der Hinweis links zweizeilig um (Klasse dk-fuss--zusatz)
-  return `<footer class="dk-fuss${o.zusatz ? " dk-fuss--zusatz" : ""}">
+  const klapp = o.klapp
+    ? `\n      <details class="dk-fuss__klapp" id="${esc(o.klapp.id)}">
+        <summary class="dk-fuss__link">${esc(o.klapp.titel)}</summary>
+        <div class="dk-fuss__lizenzinhalt">${o.klapp.html}</div>
+      </details>`
+    : "";
+  // Mit eigenem Eintrag (zusatz, klapp) ist die Linkzeile länger: dann bricht der Hinweis links zweizeilig um (dk-fuss--zusatz)
+  return `<footer class="dk-fuss${o.zusatz || o.klapp ? " dk-fuss--zusatz" : ""}">
     <div class="dk-fuss__innen">
       <div class="dk-fuss__info">
         <p class="dk-fuss__hinweis">${zeichen("schloss", "dk-icon--schloss")}<span>${esc(x.fussHinweis)}</span></p>
         <p class="dk-fuss__copy">© ${o.jahr ?? new Date().getFullYear()} ${esc(x.inhaber)}</p>
-      </div>
+      </div>${klapp}
       <nav class="dk-fuss__nav" aria-label="${esc(x.rechtliches)}">${o.zusatz ?? ""}
         <a class="dk-fuss__link" href="${STARTSEITE_URL}/impressum/" target="_blank" rel="noopener">${esc(x.impressum)}</a>
         <a class="dk-fuss__link" href="${STARTSEITE_URL}/datenschutz/" target="_blank" rel="noopener">${esc(x.datenschutz)}</a>

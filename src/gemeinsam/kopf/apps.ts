@@ -59,13 +59,14 @@ export const APPS: App[] = [
     quellcode: "https://github.com/TDusberger/pdf-zu-bild",
   },
   {
-    id: "unterschrift",
+    id: "pdf-ausfuellen",
     kategorie: "dokumente",
-    name: "PDF unterschreiben",
-    kurzbeschreibung: "Unterschrift ins PDF setzen.",
-    en: { name: "Sign a PDF", kurzbeschreibung: "Put your signature into a PDF." },
-    url: PLATZHALTER_URL, // wird bei status "bald" nicht verwendet
-    status: "bald",
+    name: "PDF ausfüllen & unterschreiben",
+    kurzbeschreibung: "Formulare ausfüllen, Text einfügen und unterschreiben.",
+    en: { name: "Fill in & sign PDF", kurzbeschreibung: "Fill in forms, add text and sign." },
+    url: "https://ausfuellen.dusberger.com",
+    status: "live",
+    quellcode: "https://github.com/TDusberger/pdf-ausfuellen",
   },
   {
     id: "scanner",
@@ -73,7 +74,7 @@ export const APPS: App[] = [
     name: "Handy-Scanner",
     kurzbeschreibung: "Belege mit dem Handy als PDF erfassen.",
     en: { name: "Phone scanner", kurzbeschreibung: "Scan receipts to PDF with your phone." },
-    url: PLATZHALTER_URL,
+    url: PLATZHALTER_URL, // wird bei status "bald" nicht verwendet
     status: "bald",
   },
   {
@@ -87,13 +88,14 @@ export const APPS: App[] = [
     quellcode: "https://github.com/TDusberger/metadaten",
   },
   {
-    id: "anonym",
+    id: "anonymitaets-check",
     kategorie: "datenschutz",
     name: "Anonymitäts-Check",
-    kurzbeschreibung: "Texte auf Personendaten prüfen.",
-    en: { name: "Anonymity check", kurzbeschreibung: "Check texts for personal data." },
-    url: PLATZHALTER_URL,
-    status: "bald",
+    kurzbeschreibung: "Dateien auf personenbezogene Daten prüfen.",
+    en: { name: "Anonymity check", kurzbeschreibung: "Check files for personal data." },
+    url: "https://check.dusberger.com",
+    status: "live",
+    quellcode: "https://github.com/TDusberger/anonymitaets-check",
   },
   {
     id: "ki-spuren",
