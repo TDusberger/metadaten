@@ -43,6 +43,12 @@ export async function ausfuehren() {
   const assets = dateien.filter((p) => p.startsWith("/assets/"));
   g.pruefe(`Cache: ${assets.length} Dateien in /assets (mit Inhalts-Hash) 1 Jahr immutable`, assets.length >= 8 && assets.every((p) => /-[\w-]{8}\.\w+$/.test(p) && cache(p) === "public, max-age=31536000, immutable"), assets.join(", "));
   g.pruefe("Kein /farbschema.js mehr (weder Datei noch Cache-Regel)", !dateien.includes("/farbschema.js") && !JSON.stringify(VERCEL_JSON).includes("farbschema"));
+  {
+    const svg = readFileSync(join(PROJEKT, "public", "favicon.svg"), "utf8"), ico = readFileSync(join(PROJEKT, "public", "favicon.ico"));
+    g.pruefe("Favicon wie www.dusberger.com: weißes Schlüsselloch auf Schieferblau (#1F3A5F), kein Petrol/Kupfer; favicon.ico mit einem 32×32-PNG",
+      svg.includes('fill="#1f3a5f"') && svg.includes('d="M6.5 11 L13.5 11 L15 22 L5 22 Z"') && !/#0f3b3d|#e8b98a/i.test(svg) &&
+        ico.readUInt16LE(2) === 1 && ico.readUInt16LE(4) === 1 && ico[6] === 32 && ico[7] === 32 && ico.readUInt32BE(ico.readUInt32LE(18)) === 0x89504e47);
+  }
   g.pruefe("Cache: Favicons 1 Woche", ["/favicon.svg", "/favicon.ico"].every((p) => cache(p) === "public, max-age=604800"));
   const ohneCache = pfade.filter((p) => !cache(p));
   g.pruefe("Jede ausgelieferte Datei hat eine Cache-Regel", !ohneCache.length, ohneCache.join(", "));

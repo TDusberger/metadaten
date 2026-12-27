@@ -126,8 +126,8 @@ async function ruhig(page) {
 function schemaFarben() {
   const sichtbar = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden";
   const karte = [...document.querySelectorAll(".ablage, .uebersicht, .karte")].find(sichtbar);
-  const HELL_FLAECHEN = ["rgb(255, 255, 255)", "rgb(244, 246, 245)", "rgb(248, 250, 249)", "rgb(227, 236, 234)", "rgb(232, 244, 234)", "rgb(255, 246, 214)", "rgb(253, 236, 234)", "rgb(233, 239, 237)"];
-  const HELL_TEXTE = ["rgb(27, 36, 35)", "rgb(85, 98, 95)"];
+  const HELL_FLAECHEN = ["rgb(255, 255, 255)", "rgb(242, 243, 242)", "rgb(247, 248, 250)", "rgb(232, 237, 243)", "rgb(232, 244, 234)", "rgb(255, 246, 214)", "rgb(253, 236, 234)"];
+  const HELL_TEXTE = ["rgb(21, 26, 35)", "rgb(93, 101, 116)"];
   const name = (e) => (typeof e.className === "string" && e.className ? "." + e.className.split(" ")[0] : e.tagName.toLowerCase());
   const hellReste = [];
   for (const e of document.querySelectorAll("body, body *")) {
@@ -161,7 +161,7 @@ function fokusMessen(sel) {
 
 /** Logo, nur helles Erscheinungsbild (früherer Hell/Dunkel-Wert wird gelöscht, ohne JS), Fokusring, breite Bildschirme. */
 async function farbschemaUndBreite(g, browser, basis, ergebnisLaden) {
-  const HELL_HG = "rgb(244, 246, 245)";
+  const HELL_HG = "rgb(242, 243, 242)";
   const zustand = (pg) => pg.evaluate(() => ({
     attr: document.documentElement.getAttribute("data-farbschema"),
     hg: getComputedStyle(document.body).backgroundColor,
@@ -314,14 +314,14 @@ export async function ausfuehren() {
         const f = document.querySelector(".fuss"), r = f.getBoundingClientRect(), b = document.body.getBoundingClientRect();
         return { hg: getComputedStyle(f).backgroundColor, breite: r.width, seite: document.documentElement.clientWidth, innen: document.querySelector(".fuss__innen").getBoundingClientRect().width, haupt: document.querySelector(".haupt").getBoundingClientRect().width };
       });
-      g.pruefe("Fußzeile: Petrol-Band (#0F3B3D) über die volle Breite, Inhalt in Seitenbreite", band.hg === "rgb(15, 59, 61)" && Math.abs(band.breite - band.seite) < 1 && Math.abs(band.innen - band.haupt) < 1, JSON.stringify(band));
+      g.pruefe("Fußzeile: schieferblaues Band (#1F3A5F) wie auf der Startseite, über die volle Breite, Inhalt in Seitenbreite", band.hg === "rgb(31, 58, 95)" && Math.abs(band.breite - band.seite) < 1 && Math.abs(band.innen - band.haupt) < 1, JSON.stringify(band));
       await page.locator("#lizenzen > summary").focus();
       await page.keyboard.press("Tab");
       const fq = await page.evaluate(() => { const a = document.activeElement, s = getComputedStyle(a); const m = s.outlineColor.match(/\d+/g).map(Number); return { text: a.textContent.trim(), stil: s.outlineStyle, breite: parseFloat(s.outlineWidth), farbe: "#" + m.slice(0, 3).map((x) => x.toString(16).padStart(2, "0")).join("") }; });
-      g.pruefe("Fußzeile: nach „Lizenzen“ folgt per Tab „Quellcode (MIT)“ mit sichtbarem Fokusrahmen (≥ 2 px, helles Kupfer)", fq.text === "Quellcode (MIT)" && fq.stil === "solid" && fq.breite >= 2 && kontrast(fq.farbe, "#0f3b3d") >= 3, JSON.stringify(fq));
+      g.pruefe("Fußzeile: nach „Lizenzen“ folgt per Tab „Quellcode (MIT)“ mit sichtbarem Fokusrahmen (≥ 2 px, weiß, Kontrast zum Blau ≥ 3:1)", fq.text === "Quellcode (MIT)" && fq.stil === "solid" && fq.breite >= 2 && kontrast(fq.farbe, "#1f3a5f") >= 3, JSON.stringify(fq));
       await page.keyboard.press("Tab");
       const fokus = await page.evaluate(() => { const a = document.activeElement, s = getComputedStyle(a); const m = s.outlineColor.match(/\d+/g).map(Number); return { text: a.textContent.trim(), stil: s.outlineStyle, breite: parseFloat(s.outlineWidth), farbe: "#" + m.slice(0, 3).map((x) => x.toString(16).padStart(2, "0")).join("") }; });
-      g.pruefe("Fußzeile: Links mit sichtbarem Fokus (Rahmen ≥ 2 px, Kontrast zum Petrol ≥ 3:1)", fokus.text === "Impressum" && fokus.stil !== "none" && fokus.breite >= 2 && kontrast(fokus.farbe, "#0f3b3d") >= 3, JSON.stringify(fokus));
+      g.pruefe("Fußzeile: Links mit sichtbarem Fokus (Rahmen ≥ 2 px, Kontrast zum Blau ≥ 3:1)", fokus.text === "Impressum" && fokus.stil !== "none" && fokus.breite >= 2 && kontrast(fokus.farbe, "#1f3a5f") >= 3, JSON.stringify(fokus));
     }
     const schriften = await page.evaluate(async () => {
       await document.fonts.ready;
@@ -334,13 +334,13 @@ export async function ausfuehren() {
         geladen: [...document.fonts].filter((f) => f.status === "loaded").map((f) => `${f.family.replaceAll('"', "")} ${f.weight}`),
       };
     });
-    g.pruefe("Schriften: Überschriften des Werkzeugs in Source Serif 4 (nur 400/600), Text in Inter, Marke der Kopfleiste in Outfit 500 (lokal), kein Space Grotesk",
-      schriften.titel.length > 0 && schriften.titel.every((s) => /^Source Serif 4 (400|600)$/.test(s)) && schriften.text === "Inter" &&
-        schriften.geladen.includes("Source Serif 4 600") && schriften.geladen.includes("Outfit 500") && !schriften.geladen.some((s) => /Space Grotesk/.test(s)), JSON.stringify(schriften));
+    g.pruefe("Schriften wie auf der Startseite: Überschriften in Outfit (300 Seitentitel, 500 sonst), Text in Inter, alles lokal; kein Source Serif 4, kein Space Grotesk",
+      schriften.titel.length > 0 && schriften.titel.every((s) => /^Outfit (300|500)$/.test(s)) && schriften.titel.includes("Outfit 300") && schriften.text === "Inter" &&
+        schriften.geladen.includes("Outfit 300") && schriften.geladen.includes("Outfit 500") && !schriften.geladen.some((s) => /Space Grotesk|Source Serif/.test(s)), JSON.stringify(schriften));
     await page.click("#lizenzen > summary");
     const liz = await page.textContent("#lizenzen");
-    g.pruefe("Lizenzen: fflate, pdf-lib (samt pako, standard-fonts, upng, tslib), Inter, Source Serif 4, Outfit mit Lizenztext",
-      ["fflate", "pdf-lib", "pako", "@pdf-lib/standard-fonts", "@pdf-lib/upng", "tslib", "Inter", "Source Serif 4", "Outfit"].every((n) => liz.includes(n)) && /Permission is hereby granted/.test(liz) && /SIL OPEN FONT LICENSE/i.test(liz));
+    g.pruefe("Lizenzen: fflate, pdf-lib (samt pako, standard-fonts, upng, tslib), Inter, Outfit mit Lizenztext; kein Source Serif 4 mehr",
+      ["fflate", "pdf-lib", "pako", "@pdf-lib/standard-fonts", "@pdf-lib/upng", "tslib", "Inter", "Outfit"].every((n) => liz.includes(n)) && /Permission is hereby granted/.test(liz) && /SIL OPEN FONT LICENSE/i.test(liz));
     await page.click("#lizenzen > summary");
 
     g.abschnitt("Zustand „Befund“ mit vielen Dateien");
@@ -612,7 +612,7 @@ export async function ausfuehren() {
           const sf = await pg.evaluate(schemaFarben);
           {
             g.pruefe(`${tag} ${zustand}: dunkles System – trotzdem hell (Seite #f4f6f5, Karten #ffffff, Text #1b2423, color-scheme „light“)`,
-              sf.attr === null && sf.farbschema === "light" && sf.hg === "rgb(244, 246, 245)" && sf.karte === "rgb(255, 255, 255)" && sf.text === "rgb(27, 36, 35)", JSON.stringify({ ...sf, hellReste: sf.hellReste.length }));
+              sf.attr === null && sf.farbschema === "light" && sf.hg === "rgb(242, 243, 242)" && sf.karte === "rgb(255, 255, 255)" && sf.text === "rgb(21, 26, 35)", JSON.stringify({ ...sf, hellReste: sf.hellReste.length }));
           }
           const ueberlauf = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
           const klein = await pg.evaluate(kleineZiele);

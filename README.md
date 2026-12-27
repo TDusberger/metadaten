@@ -75,7 +75,7 @@ src/zusammenfassung.ts  Vergleich vorher/nachher → „Entfernt · Ersetzt · G
 src/formate/          ooxml.ts, jpeg.ts, png.ts, webp.ts, pdf.ts, exif.ts (TIFF lesen/schreiben),
                       xmp.ts (XMP/IPTC), xml.ts, bytes.ts, index.ts (Erkennung am Inhalt)
 src/icons.ts          Symbole (Inline-SVG)
-src/style.css         Gestaltung wie www.dusberger.com (Petrol & Kupfer, nur hell – seit Auftrag 09 der Startseite
+src/style.css         Gestaltung wie www.dusberger.com (Schieferblau wie die Startseite, Überschriften in Outfit, nur hell – seit Auftrag 09 der Startseite
                       kein Dunkelmodus –, Breite bis 1600 px), Schriften lokal (src/fonts); bindet src/gemeinsam/kopf/kopf.css ein
 src/gemeinsam/kopf/   Gemeinsame Kopfleiste aller Seiten (Logo, „Dusberger · Tools“, „Werkzeuge ▾“, Quellcode, Über mich,
                       Kontakt, Vollbild-Menü unter 1000 px; mitlaufend; Knopf „Nach oben“, der über Leisten mit dem
@@ -175,4 +175,4 @@ Copyright 2026 Thorsten Dusberger.
   - pdf-lib (MIT) samt pako (MIT und Zlib), tslib (0BSD), @pdf-lib/standard-fonts (MIT) und
     @pdf-lib/upng (MIT); fflate (MIT) – Lizenztexte werden beim Build aus `node_modules` in die Seite
     übernommen.
-  - Schriften Inter und Source Serif 4 – SIL Open Font License 1.1 (`src/fonts/OFL-*.txt`).
+  - Schriften Inter und Outfit – SIL Open Font License 1.1 (`src/fonts/OFL-*.txt`).

@@ -18,7 +18,6 @@ export const LIZENZEN = [
 ] as const;
 const SCHRIFTEN = [
   { name: "Inter", datei: "src/fonts/OFL-Inter.txt" },
-  { name: "Source Serif 4", datei: "src/fonts/OFL-Source-Serif-4.txt" },
   { name: "Outfit", datei: "src/fonts/OFL-Outfit.txt" },
 ];
 

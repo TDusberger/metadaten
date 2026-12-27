@@ -1,8 +1,8 @@
-/* Metadaten entfernen – eigene Gestaltung (Petrol #0F3B3D / Kupfer #9A5414, Inter und Source Serif 4
-   lokal), nur helles Erscheinungsbild: Der Dunkelmodus ist mit der hellen gemeinsamen Kopfleiste
-   entfallen (Auftrag 09, kein data-farbschema, kein farbschema.js). Keine externen Ressourcen.
-   Kopfleiste und Menüs: gemeinsames Modul src/gemeinsam/kopf (nicht von Hand ändern); die Marke darin
-   nutzt Outfit 500 (lokal, @font-face unten). */
+/* Metadaten entfernen – Gestaltung wie www.dusberger.com (Referenz: dusberger-com/src/style.css): hell,
+   Schieferblau #1F3A5F, Text #151A23/#394150, Nebentext #5D6574, Flächen #E8EDF3/#D5DEEA, Grund #F2F3F2.
+   Überschriften in Outfit (300 groß, 500 sonst), Text in Inter – beide lokal (SIL OFL 1.1). Nur helles
+   Erscheinungsbild. Keine externen Ressourcen. Kopfleiste und Menüs: gemeinsames Modul src/gemeinsam/kopf
+   (nicht von Hand ändern). */
 
 @import "./gemeinsam/kopf/kopf.css";
 
@@ -10,64 +10,62 @@
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/inter-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 500; font-display: swap; src: url("./fonts/inter-latin-500-normal.woff2") format("woff2"); }
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 600; font-display: swap; src: url("./fonts/inter-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Outfit"; font-style: normal; font-weight: 300; font-display: swap; src: url("./fonts/outfit-latin-300-normal.woff2") format("woff2"); }
 @font-face { font-family: "Outfit"; font-style: normal; font-weight: 500; font-display: swap; src: url("./fonts/outfit-latin-500-normal.woff2") format("woff2"); }
-@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/source-serif-4-latin-400-normal.woff2") format("woff2"); }
-@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 600; font-display: swap; src: url("./fonts/source-serif-4-latin-600-normal.woff2") format("woff2"); }
 
 :root {
-  /* Markenfarben wie www.dusberger.com (Petrol & Kupfer) */
-  --petrol: #0f3b3d;
-  --petrol-hover: #164c4e;
-  --petrol-text: #c3d5d3; /* heller Text auf Petrol (8:1) */
-  --kupfer: #9a5414; /* Akzent auf hellem Grund (5,3:1) */
-  --kupfer-hell: #e8b98a; /* Akzent auf Petrol (6,9:1) */
+  /* Palette wie www.dusberger.com */
+  --blau: #1f3a5f;          /* Hauptfarbe: Überschriften, Knöpfe, Fußzeile */
+  --blau-hover: #2a4b77;
+  --auf-blau: #d5deea;      /* Text und Links auf Blau (8,5:1) */
   --fuss-text: #ffffff;
-  --fuss-link: #c3d5d3;
+  --fuss-link: #d5deea;
   --weiss: #ffffff;
 
-  --hg: #f4f6f5;
+  --hg: #f2f3f2;            /* Seitengrund */
   --flaeche: #ffffff;
-  --flaeche-2: #f8faf9;
-  --text: #1b2423;
-  --text-leise: #55625f;
-  --text-fuss: #55625f;
-  --linie: #d5dedb;
-  --rand: #d5dedb;
-  --akzent: #9a5414;
-  --link: #0f3b3d;
-  --link-hover: #9a5414;
-  --icon-hg: #e3ecea;
-  --icon: #0f3b3d;
-  --knopf-hg: #0f3b3d;
-  --knopf-hg-hover: #164c4e;
+  --flaeche-2: #f7f8fa;
+  --text: #151a23;
+  --text-2: #394150;
+  --text-leise: #5d6574;    /* Nebentext (5,9:1 auf Weiß, 5,3:1 auf dem Grund) */
+  --text-fuss: #5d6574;
+  --linie: #d5deea;
+  --rand: #d5deea;
+  --akzent: #1f3a5f;
+  --link: #1f3a5f;
+  --link-hover: #2a4b77;
+  --icon-hg: #e8edf3;
+  --icon: #1f3a5f;
+  --knopf-hg: #1f3a5f;
+  --knopf-hg-hover: #2a4b77;
   --knopf-text: #ffffff;
   --zweit-hg: #ffffff;
-  --zweit-hg-hover: #ffffff;
-  --zweit-rand: #a9bab6;
-  --zweit-text: #0f3b3d;
-  /* Statusfarben bedeutungsgleich: grün = ok, gelb = Warnung/auffällig, rot = deutlich/Ort */
+  --zweit-hg-hover: #e8edf3;
+  --zweit-rand: #9aa8bb;
+  --zweit-text: #1f3a5f;
+  /* Statusfarben bedeutungsgleich: grün = ok, orange/gelb = Warnung/auffällig, rot = deutlich/Ort */
   --gruen-hg: #e8f4ea;
   --gruen-text: #23683a;
   --gruen-rand: #93c9a0;
-  --grau-hg: #e9efed;
-  --grau-text: #55625f;
-  --kupfer-flaeche: #e8b98a;
-  --kupfer-flaeche-text: #0f3b3d;
+  --grau-hg: #e8edf3;
+  --grau-text: #5d6574;
+  --orange-hg: #fbe3cc;
+  --orange-text: #7a3d0c;
   --ort-hg: #fdecea;
   --ort-rand: #b42318;
   --ort-text: #8f1d14;
   --gelb-hg: #fff6d6;
   --gelb-rand: #e0b53a;
   --gelb-text: #3d3000;
-  --auswahl-hg: #0f3b3d;
+  --auswahl-hg: #1f3a5f;
   --auswahl-text: #ffffff;
   --schalter-knopf: #ffffff;
-  --fokus: #9a5414;
-  --schatten: 0 10px 30px rgb(15 40 40 / 0.1);
-  --leiste-schatten: 0 -8px 24px rgb(15 40 40 / 0.12);
+  --fokus: #1f3a5f;
+  --schatten: 0 10px 30px rgb(31 58 95 / 0.08);
+  --leiste-schatten: 0 -8px 24px rgb(31 58 95 / 0.12);
 
   --schrift: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --schrift-titel: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --schrift-titel: "Outfit", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   /* Wächst auf breiten Bildschirmen mit (bis 1600 px), damit kein schmaler Streifen bleibt */
   --breite: clamp(960px, 62vw, 1600px);
   --rand-aussen: clamp(1rem, 4vw, 1.5rem);
@@ -113,7 +111,7 @@ a:hover { color: var(--link-hover); }
 .haupt { flex: 1; padding-block: 32px 48px; display: flex; flex-direction: column; gap: 24px; }
 .haupt:focus { outline: none; }
 .kopf { display: flex; flex-direction: column; gap: 8px; }
-.kopf__titel { margin: 0; font-family: var(--schrift-titel); font-weight: 600; font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem); line-height: 1.15; letter-spacing: -0.02em; }
+.kopf__titel { margin: 0; color: var(--blau); font-family: var(--schrift-titel); font-weight: 300; font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem); line-height: 1.15; letter-spacing: -0.02em; }
 @media (min-width: 1600px) { .kopf__titel { font-size: clamp(2.5rem, 0.8rem + 1.7vw, 3.5rem); } }
 .kopf__text { margin: 0; max-width: 46rem; color: var(--text-leise); font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem); }
 
@@ -145,7 +143,7 @@ a:hover { color: var(--link-hover); }
 .ablage:hover, .ablage--aktiv { border-color: var(--akzent); background: var(--flaeche-2); }
 .ablage__icon { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 16px; background: var(--icon-hg); color: var(--icon); }
 .ablage__icon .icon { width: 32px; height: 32px; }
-.ablage__titel { margin: 0; font-family: var(--schrift-titel); font-weight: 600; font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.625rem); line-height: 1.25; }
+.ablage__titel { margin: 0; color: var(--blau); font-family: var(--schrift-titel); font-weight: 500; font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.625rem); line-height: 1.25; }
 .ablage__klein { margin: 0; font-size: 14px; color: var(--text-leise); }
 .formate { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .etikett { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--icon-hg); color: var(--icon); font-size: 14px; font-weight: 600; line-height: 1.3; }
@@ -155,7 +153,7 @@ a:hover { color: var(--link-hover); }
 .arbeit { display: flex; flex-direction: column; gap: 20px; }
 .uebersicht { display: flex; flex-direction: column; gap: 14px; padding: 20px 24px; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 16px; }
 .uebersicht__kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.uebersicht__titel { margin: 0; font-family: var(--schrift-titel); font-weight: 600; font-size: 22px; line-height: 1.25; }
+.uebersicht__titel { margin: 0; color: var(--blau); font-family: var(--schrift-titel); font-weight: 500; font-size: 22px; line-height: 1.25; }
 .uebersicht__titel:focus { outline: none; }
 .uebersicht__knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -197,7 +195,7 @@ a:hover { color: var(--link-hover); }
 
 .status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1.35; white-space: nowrap; }
 .status .icon { width: 0.95rem; height: 0.95rem; }
-.status--orange { background: var(--kupfer-flaeche); color: var(--kupfer-flaeche-text); }
+.status--orange { background: var(--orange-hg); color: var(--orange-text); }
 .status--gruen { background: var(--gruen-hg); color: var(--gruen-text); }
 .status--grau { background: var(--grau-hg); color: var(--grau-text); }
 
@@ -217,7 +215,7 @@ a:hover { color: var(--link-hover); }
 
 /* Gruppen und Zeilen */
 .gruppe { display: flex; flex-direction: column; gap: 6px; }
-.gruppe__titel { margin: 0; display: flex; align-items: center; gap: 8px; font-family: var(--schrift-titel); font-size: 16px; font-weight: 600; color: var(--text); }
+.gruppe__titel { margin: 0; display: flex; align-items: center; gap: 8px; font-family: var(--schrift-titel); font-size: 16px; font-weight: 500; color: var(--text); }
 .gruppe__titel .icon { color: var(--icon); }
 .zeilen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--linie); }
@@ -279,26 +277,26 @@ a:hover { color: var(--link-hover); }
 .aktionsleiste__text { margin: 0; font-size: 14px; color: var(--text-leise); }
 
 /* ---------- Fußzeile ---------- */
-/* Petrol-Band wie die Kopfleiste. Ist die feste Aktionsleiste
+/* Schieferblaues Band wie die Fußzeile der Startseite. Ist die feste Aktionsleiste
    sichtbar, reicht das Band unter ihr weiter (Höhe aus main.ts gemessen) – kein grauer Streifen,
    und am Seitenende liegt die Fußzeile vollständig über der Leiste. */
-.fuss { margin-top: 24px; background: var(--petrol); color: var(--fuss-text); --fokus: var(--kupfer-hell); }
+.fuss { margin-top: 24px; background: var(--blau); color: var(--fuss-text); --fokus: var(--weiss); }
 body.mit-leiste .fuss { padding-bottom: var(--leiste-hoehe, 96px); }
 .fuss__innen { padding-block: 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 0 24px; font-size: 15px; }
 .fuss__links { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .fuss__copy { margin: 0; min-height: 44px; display: flex; align-items: center; color: var(--fuss-text); font-weight: 600; }
 .fuss__text { margin: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; color: var(--fuss-text); }
-.fuss__text .icon { color: var(--kupfer-hell); }
+.fuss__text .icon { color: var(--auf-blau); }
 .fuss__nav { flex: none; display: flex; flex-wrap: wrap; gap: 4px; margin-right: -12px; }
 .fuss__nav a, .lizenzen summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--fuss-link); text-decoration: underline; text-underline-offset: 0.18em; }
 .fuss__nav a { padding: 0 12px; }
-.fuss__nav a:hover, .lizenzen summary:hover { color: var(--kupfer-hell); }
+.fuss__nav a:hover, .lizenzen summary:hover { color: var(--weiss); }
 .lizenzen summary { width: fit-content; min-width: 44px; padding-right: 4px; font-size: 14px; cursor: pointer; }
 /* Zeile „Lizenzen“ + „Quellcode (MIT)“: nebeneinander; geöffnete Lizenzen nehmen die ganze Breite */
 .fuss__offen { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 20px; }
 .lizenzen[open] { flex-basis: 100%; }
 .fuss__quellcode { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--fuss-link); text-decoration: underline; text-underline-offset: 0.18em; }
-.fuss__quellcode:hover { color: var(--kupfer-hell); }
+.fuss__quellcode:hover { color: var(--weiss); }
 .lizenzliste { margin: 4px 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; color: var(--fuss-text); }
 .lizenztext { max-height: 220px; overflow: auto; margin: 6px 0 0; padding: 10px; white-space: pre-wrap; font-size: 12px; line-height: 1.45; background: var(--flaeche-2); color: var(--text); border: 1px solid var(--linie); border-radius: 8px; }
 
