@@ -12,7 +12,7 @@
 //   unbekannte Adressen: PLATZHALTER_URL – ein live-Werkzeug mit Platzhalter bricht den Build ab
 //   (scripts/check-build.mjs).
 // - quellcode: öffentliches Repository (MIT-Lizenz) – nur bei quelloffenen Werkzeugen; die Fußzeile
-//   des Werkzeugs verlinkt es als „Quellcode (MIT)“ (quellcodeLinkHtml in kopf.ts).
+//   des Werkzeugs verlinkt es als „Quellcode (MIT)“ (fussHtml in kopf.ts).
 // - en: Name und Kurzbeschreibung für die englische Fassung (/en/). Die Werkzeuge selbst gibt es
 //   nur auf Deutsch; die englische Seite zeigt dazu das Etikett „German only“.
 import type { Sprache } from "./texte.ts";

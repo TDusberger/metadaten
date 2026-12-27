@@ -220,7 +220,7 @@ async function farbschemaUndBreite(g, browser, basis, ergebnisLaden) {
     const pg = await c.newPage();
     await pg.goto(basis);
     const ringe = [];
-    for (const sel of ["#auswaehlen", "#werkzeuge-knopf", ".dk-pill--kontakt", ".fuss__nav a"]) {
+    for (const sel of ["#auswaehlen", "#werkzeuge-knopf", ".dk-pill--kontakt", ".dk-fuss__nav a"]) {
       await pg.keyboard.press("Tab"); // Tastaturbedienung – danach zeigt auch focus() den Ring (:focus-visible)
       await pg.focus(sel);
       ringe.push(await pg.evaluate(fokusMessen, sel));
@@ -282,26 +282,26 @@ export async function ausfuehren() {
       (await page.textContent(".ablage__titel")) === "Dateien hierher ziehen oder auswählen" && (await page.locator(".formate .etikett").allTextContents()).join() === "Word,Excel,PowerPoint,JPEG,PNG,WebP,PDF" &&
         (await page.textContent(".lokal")).trim() === "Ihre Dateien verlassen den Rechner nicht.");
     g.pruefe("Dateiauswahl erlaubt mehrere Dateien; Aktionsleiste im leeren Zustand verborgen", (await page.getAttribute("#dateiwahl", "multiple")) !== null && await page.locator("#aktionsleiste").isHidden());
-    const fuss = (await page.textContent(".fuss")).replace(/\s+/g, " ");
-    const links = await page.$$eval(".fuss__nav a", (l) => l.map((a) => ({ href: a.getAttribute("href"), text: a.textContent.trim(), target: a.target, rel: a.rel })));
-    g.pruefe("Fußzeile wie auf der Startseite: „© <Jahr> Thorsten Dusberger“, kein „Fragen, Fehler …“-Satz",
-      (await page.textContent(".fuss__copy")).trim() === `© ${new Date().getFullYear()} Thorsten Dusberger` && !/Fragen, Fehler/.test(fuss), fuss);
-    g.pruefe("Fußzeile: Schloss-Symbol + Hinweis lokal, darunter Link „Lizenzen“", (await page.textContent(".fuss__text")).trim() === "Verarbeitung lokal im Browser – keine Übertragung, kein Tracking." &&
-      (await page.locator(".fuss__text svg").count()) === 1 && (await page.textContent("#lizenzen > summary")).trim() === "Lizenzen" && fuss.includes("Lizenzen") && !fuss.includes("Lizenzen der verwendeten"));
+    const fuss = (await page.textContent(".dk-fuss")).replace(/\s+/g, " ");
+    const links = await page.$$eval(".dk-fuss__nav a", (l) => l.map((a) => ({ href: a.getAttribute("href"), text: a.textContent.trim(), target: a.target, rel: a.rel })));
+    g.pruefe("Gemeinsame Fußzeile aus dem Kopf-Modul (genau eine, .dk-fuss): „© <Jahr> Thorsten Dusberger“, kein „Fragen, Fehler …“-Satz",
+      (await page.locator("footer").count()) === 1 && (await page.locator("footer.dk-fuss").count()) === 1 && (await page.textContent(".dk-fuss__copy")).trim() === `© ${new Date().getFullYear()} Thorsten Dusberger` && !/Fragen, Fehler/.test(fuss), fuss);
+    g.pruefe("Fußzeile: Schloss-Symbol + Hinweis lokal, Link „Lizenzen“", (await page.textContent(".dk-fuss__hinweis")).trim() === "Verarbeitung lokal im Browser – keine Übertragung, kein Tracking." &&
+      (await page.locator(".dk-fuss__hinweis svg").count()) === 1 && (await page.textContent("#lizenzen > summary")).trim() === "Lizenzen" && fuss.includes("Lizenzen") && !fuss.includes("Lizenzen der verwendeten"));
     g.pruefe("Fußzeile: „Impressum“ und „Datenschutz“ absolut auf www.dusberger.com, neuer Tab (noopener)",
       links.map((l) => `${l.text}=${l.href}`).join() === "Impressum=https://www.dusberger.com/impressum/,Datenschutz=https://www.dusberger.com/datenschutz/" && links.every((l) => l.target === "_blank" && l.rel.includes("noopener")), JSON.stringify(links));
     {
       // Link „Quellcode (MIT)“ neben „Lizenzen“, Adresse aus apps.ts, selber Tab, Kontrast
       const { APPS } = await import("../src/gemeinsam/kopf/apps.ts");
       const soll = APPS.find((a) => a.id === "metadaten").quellcode;
-      const q = await page.$$eval(".fuss a.fuss__quellcode", (l) => l.map((a) => ({ text: a.textContent.trim(), href: a.getAttribute("href"), target: a.getAttribute("target"), rel: a.rel,
-        nachLizenzen: a.previousElementSibling?.id === "lizenzen", hoehe: a.getBoundingClientRect().height })));
-      g.pruefe(`Fußzeile: „Quellcode (MIT)“ direkt nach „Lizenzen“, Link auf ${soll} (aus apps.ts), selber Tab, rel="noopener", Ziel ≥ 44 px`,
-        soll === "https://github.com/TDusberger/metadaten" && q.length === 1 && q[0].text === "Quellcode (MIT)" && q[0].href === soll && q[0].target === null && q[0].rel === "noopener" && q[0].nachLizenzen && q[0].hoehe >= 44, JSON.stringify(q));
+      const q = await page.$$eval(".dk-fuss a[href*='github.com']", (l) => l.map((a) => ({ text: a.textContent.trim(), href: a.getAttribute("href"), target: a.getAttribute("target"), rel: a.rel,
+        vorLizenzen: a.nextElementSibling?.id === "lizenzen", hoehe: a.getBoundingClientRect().height })));
+      g.pruefe(`Fußzeile: „Quellcode (MIT)“ direkt vor „Lizenzen“, Link auf ${soll} (aus apps.ts), selber Tab, rel="noopener", Ziel ≥ 44 px`,
+        soll === "https://github.com/TDusberger/metadaten" && q.length === 1 && q[0].text === "Quellcode (MIT)" && q[0].href === soll && q[0].target === null && q[0].rel === "noopener" && q[0].vorLizenzen && q[0].hoehe >= 44, JSON.stringify(q));
       for (const schema of ["hell"]) {
         const f = await page.evaluate(() => {
           const hex = (c) => "#" + c.match(/\d+/g).slice(0, 3).map((n) => (+n).toString(16).padStart(2, "0")).join("");
-          let e = document.querySelector(".fuss__quellcode"), hg = "rgba(0, 0, 0, 0)";
+          let e = document.querySelector(".dk-fuss a[href*='github.com']"), hg = "rgba(0, 0, 0, 0)";
           const fg = getComputedStyle(e).color;
           while (e && /rgba\(0, 0, 0, 0\)|transparent/.test(hg)) { hg = getComputedStyle(e).backgroundColor; e = e.parentElement; }
           return { fg: hex(fg), hg: hex(hg) };
@@ -311,17 +311,17 @@ export async function ausfuehren() {
     }
     {
       const band = await page.evaluate(() => {
-        const f = document.querySelector(".fuss"), r = f.getBoundingClientRect(), b = document.body.getBoundingClientRect();
-        return { hg: getComputedStyle(f).backgroundColor, breite: r.width, seite: document.documentElement.clientWidth, innen: document.querySelector(".fuss__innen").getBoundingClientRect().width, haupt: document.querySelector(".haupt").getBoundingClientRect().width };
+        const f = document.querySelector(".dk-fuss"), r = f.getBoundingClientRect(), b = document.body.getBoundingClientRect();
+        return { hg: getComputedStyle(f).backgroundColor, breite: r.width, hoehe: r.height, seite: document.documentElement.clientWidth, innen: document.querySelector(".dk-fuss__innen").getBoundingClientRect().width, haupt: document.querySelector(".haupt").getBoundingClientRect().width };
       });
-      g.pruefe("Fußzeile: schieferblaues Band (#1F3A5F) wie auf der Startseite, über die volle Breite, Inhalt in Seitenbreite", band.hg === "rgb(31, 58, 95)" && Math.abs(band.breite - band.seite) < 1 && Math.abs(band.innen - band.haupt) < 1, JSON.stringify(band));
-      await page.locator("#lizenzen > summary").focus();
+      g.pruefe(`Fußzeile: schieferblaues Band (#1F3A5F) über die volle Breite, Inhalt in Seitenbreite, schmal (${Math.round(band.hoehe)} px ≤ 60 px bei 1280 px)`, band.hg === "rgb(31, 58, 95)" && Math.abs(band.breite - band.seite) < 1 && Math.abs(band.innen - band.haupt) < 1 && band.hoehe <= 60, JSON.stringify(band));
+      await page.locator(".dk-fuss__nav a:last-child").focus();
       await page.keyboard.press("Tab");
       const fq = await page.evaluate(() => { const a = document.activeElement, s = getComputedStyle(a); const m = s.outlineColor.match(/\d+/g).map(Number); return { text: a.textContent.trim(), stil: s.outlineStyle, breite: parseFloat(s.outlineWidth), farbe: "#" + m.slice(0, 3).map((x) => x.toString(16).padStart(2, "0")).join("") }; });
-      g.pruefe("Fußzeile: nach „Lizenzen“ folgt per Tab „Quellcode (MIT)“ mit sichtbarem Fokusrahmen (≥ 2 px, weiß, Kontrast zum Blau ≥ 3:1)", fq.text === "Quellcode (MIT)" && fq.stil === "solid" && fq.breite >= 2 && kontrast(fq.farbe, "#1f3a5f") >= 3, JSON.stringify(fq));
+      g.pruefe("Fußzeile: nach „Datenschutz“ folgt per Tab „Quellcode (MIT)“ mit sichtbarem Fokusrahmen (≥ 2 px, weiß, Kontrast zum Blau ≥ 3:1)", fq.text === "Quellcode (MIT)" && fq.stil === "solid" && fq.breite >= 2 && kontrast(fq.farbe, "#1f3a5f") >= 3, JSON.stringify(fq));
       await page.keyboard.press("Tab");
       const fokus = await page.evaluate(() => { const a = document.activeElement, s = getComputedStyle(a); const m = s.outlineColor.match(/\d+/g).map(Number); return { text: a.textContent.trim(), stil: s.outlineStyle, breite: parseFloat(s.outlineWidth), farbe: "#" + m.slice(0, 3).map((x) => x.toString(16).padStart(2, "0")).join("") }; });
-      g.pruefe("Fußzeile: Links mit sichtbarem Fokus (Rahmen ≥ 2 px, Kontrast zum Blau ≥ 3:1)", fokus.text === "Impressum" && fokus.stil !== "none" && fokus.breite >= 2 && kontrast(fokus.farbe, "#1f3a5f") >= 3, JSON.stringify(fokus));
+      g.pruefe("Fußzeile: danach „Lizenzen“ mit sichtbarem Fokus (Rahmen ≥ 2 px, Kontrast zum Blau ≥ 3:1)", fokus.text === "Lizenzen" && fokus.stil !== "none" && fokus.breite >= 2 && kontrast(fokus.farbe, "#1f3a5f") >= 3, JSON.stringify(fokus));
     }
     const schriften = await page.evaluate(async () => {
       await document.fonts.ready;
@@ -626,16 +626,16 @@ export async function ausfuehren() {
           await pg.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
           await pg.waitForTimeout(50);
           const ende = await pg.evaluate(() => {
-            const innen = document.querySelector(".fuss__innen").getBoundingClientRect(), fuss = document.querySelector(".fuss").getBoundingClientRect();
+            const innen = document.querySelector(".dk-fuss__innen").getBoundingClientRect(), fuss = document.querySelector(".dk-fuss").getBoundingClientRect();
             const leiste = document.querySelector("#aktionsleiste"), lr = leiste.getBoundingClientRect();
             const sichtbar = !leiste.hidden && lr.height > 0;
-            const nav = [...document.querySelectorAll(".fuss__nav a")].map((a) => a.getBoundingClientRect());
-            const text = document.querySelector(".fuss__copy").getBoundingClientRect();
+            const nav = [...document.querySelectorAll(".dk-fuss__nav a")].map((a) => a.getBoundingClientRect());
+            const text = document.querySelector(".dk-fuss__hinweis").getBoundingClientRect();
             return { oben: innen.top, unten: innen.bottom, leisteOben: sichtbar ? lr.top : innerHeight, fussUnten: fuss.bottom, fenster: innerHeight, sichtbar,
-              navNebenText: nav.every((r) => Math.abs(r.top - text.top) < 1), navUntereinander: nav.every((r) => r.top >= text.bottom - 1) };
+              navNebenText: nav.every((r) => r.left >= text.right && Math.abs(r.top - nav[0].top) < 1), navUntereinander: nav.every((r) => r.top >= text.bottom - 1) };
           });
           g.pruefe(`${tag} ${zustand}: am Seitenende Fußzeile vollständig sichtbar über der festen Leiste, Band bis zum Rand`,
-            ende.oben >= 0 && ende.unten <= ende.leisteOben + 0.5 && Math.abs(ende.fussUnten - ende.fenster) < 1 && (breite >= 600 ? ende.navNebenText : ende.navUntereinander), JSON.stringify(ende));
+            ende.oben >= 0 && ende.unten <= ende.leisteOben + 0.5 && Math.abs(ende.fussUnten - ende.fenster) < 1 && (breite >= 1000 ? ende.navNebenText : ende.navUntereinander), JSON.stringify(ende));
           await pg.screenshot({ path: join(BILDER, `${zustand}-ende-${tag}.png`), fullPage: false });
           await pg.evaluate(() => window.scrollTo(0, 0));
         };

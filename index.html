@@ -15,14 +15,14 @@
     <meta name="theme-color" content="#f2f3f2">
     <script type="module" src="/src/main.ts"></script>
   </head>
-  <body>
+  <body class="dk-seite">
     <a class="springen" href="#haupt">Zum Inhalt springen</a>
     {{kopf}}
 
-    <main class="haupt" id="haupt" tabindex="-1">
-      <div class="kopf">
-        <h1 class="kopf__titel">Metadaten entfernen</h1>
-        <p class="kopf__text">Autor, Firma, Aufnahmeort, Kamera, Bearbeitungszeit: versteckte Angaben in Office-Dateien, Fotos und PDFs finden und entfernen.</p>
+    <main class="haupt dk-inhalt dk-haupt" id="haupt" tabindex="-1">
+      <div class="dk-seitenkopf">
+        <h1 class="dk-seitentitel">Metadaten entfernen</h1>
+        <p class="dk-unterzeile">Autor, Firma, Aufnahmeort, Kamera, Bearbeitungszeit: versteckte Angaben in Office-Dateien, Fotos und PDFs finden und entfernen.</p>
       </div>
 
       <!-- Zustand a) leer -->
@@ -65,25 +65,7 @@
       </div>
     </div>
 
-    <footer class="fuss">
-      <div class="fuss__innen">
-        <div class="fuss__links">
-          <p class="fuss__copy">© {{jahr}} Thorsten Dusberger</p>
-          <p class="fuss__text">{{icon:schloss}}<span>Verarbeitung lokal im Browser – keine Übertragung, kein Tracking.</span></p>
-          <div class="fuss__offen">
-            <details class="lizenzen" id="lizenzen">
-              <summary>Lizenzen</summary>
-              {{lizenzen}}
-            </details>
-            {{quellcode}}
-          </div>
-        </div>
-        <nav class="fuss__nav" aria-label="Rechtliches">
-          <a href="https://www.dusberger.com/impressum/" target="_blank" rel="noopener">Impressum</a>
-          <a href="https://www.dusberger.com/datenschutz/" target="_blank" rel="noopener">Datenschutz</a>
-        </nav>
-      </div>
-    </footer>
+    {{fuss}}
     <div class="sr-only" id="ansage" aria-live="polite"></div>
   </body>
 </html>

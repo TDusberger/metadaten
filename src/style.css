@@ -18,8 +18,6 @@
   --blau: #1f3a5f;          /* Hauptfarbe: Überschriften, Knöpfe, Fußzeile */
   --blau-hover: #2a4b77;
   --auf-blau: #d5deea;      /* Text und Links auf Blau (8,5:1) */
-  --fuss-text: #ffffff;
-  --fuss-link: #d5deea;
   --weiss: #ffffff;
 
   --hg: #f2f3f2;            /* Seitengrund */
@@ -28,7 +26,6 @@
   --text: #151a23;
   --text-2: #394150;
   --text-leise: #5d6574;    /* Nebentext (5,9:1 auf Weiß, 5,3:1 auf dem Grund) */
-  --text-fuss: #5d6574;
   --linie: #d5deea;
   --rand: #d5deea;
   --akzent: #1f3a5f;
@@ -66,24 +63,15 @@
 
   --schrift: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --schrift-titel: "Outfit", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  /* Wächst auf breiten Bildschirmen mit (bis 1600 px), damit kein schmaler Streifen bleibt */
-  --breite: clamp(960px, 62vw, 1600px);
-  --rand-aussen: clamp(1rem, 4vw, 1.5rem);
-  /* Gemeinsame Kopfleiste bündig mit dem Inhalt */
-  --dk-breite: var(--breite);
-  --dk-rand: var(--rand-aussen);
+  /* Inhaltsbreite und Ränder kommen aus dem Kopf-Modul (--dk-breite, --dk-rand an <body class="dk-seite">) –
+     gleich in allen Werkzeugen, ebenso Seitentitel, Unterzeile und Fußzeile (kopf.css) */
   color-scheme: light;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
-  margin: 0;
-  /* Fußzeile bei kurzem Inhalt am unteren Fensterrand (Inhalt .haupt mit flex: 1); svh: ohne Sprung bei ein- und ausfahrender Browserleiste */
-  min-height: 100vh;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+  /* Seitenrahmen (Flex-Spalte, Fußzeile bei kurzem Inhalt unten) aus dem Kopf-Modul: .dk-seite */
   background: var(--hg);
   color: var(--text);
   font-family: var(--schrift);
@@ -100,20 +88,18 @@ a:hover { color: var(--link-hover); }
 .springen { position: absolute; left: 8px; top: -60px; z-index: 30; padding: 12px 16px; background: var(--flaeche); color: var(--link); border-radius: 8px; }
 .springen:focus { top: 8px; }
 
-.haupt, .fuss__innen, .aktionsleiste__innen {
+.aktionsleiste__innen {
   width: 100%;
-  max-width: var(--breite);
+  max-width: var(--dk-breite);
   margin-inline: auto;
-  padding-inline: var(--rand-aussen);
+  padding-inline: var(--dk-rand);
 }
 
 /* ---------- Hauptbereich ---------- */
-.haupt { flex: 1; padding-block: 32px 48px; display: flex; flex-direction: column; gap: 24px; }
+/* Breite, Innenabstände, Seitentitel und Unterzeile: dk-inhalt, dk-haupt, dk-seitenkopf (kopf.css) */
+.haupt { display: flex; flex-direction: column; gap: 24px; }
+.haupt > .dk-seitenkopf { margin-bottom: 0; } /* Abstand 24 px kommt hier aus gap */
 .haupt:focus { outline: none; }
-.kopf { display: flex; flex-direction: column; gap: 8px; }
-.kopf__titel { margin: 0; color: var(--blau); font-family: var(--schrift-titel); font-weight: 300; font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem); line-height: 1.15; letter-spacing: -0.02em; }
-@media (min-width: 1600px) { .kopf__titel { font-size: clamp(2.5rem, 0.8rem + 1.7vw, 3.5rem); } }
-.kopf__text { margin: 0; max-width: 46rem; color: var(--text-leise); font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem); }
 
 /* ---------- Knöpfe ---------- */
 .knopf {
@@ -277,28 +263,10 @@ a:hover { color: var(--link-hover); }
 .aktionsleiste__text { margin: 0; font-size: 14px; color: var(--text-leise); }
 
 /* ---------- Fußzeile ---------- */
-/* Schieferblaues Band wie die Fußzeile der Startseite. Ist die feste Aktionsleiste
-   sichtbar, reicht das Band unter ihr weiter (Höhe aus main.ts gemessen) – kein grauer Streifen,
-   und am Seitenende liegt die Fußzeile vollständig über der Leiste. */
-.fuss { margin-top: 24px; background: var(--blau); color: var(--fuss-text); --fokus: var(--weiss); }
-body.mit-leiste .fuss { padding-bottom: var(--leiste-hoehe, 96px); }
-.fuss__innen { padding-block: 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 0 24px; font-size: 15px; }
-.fuss__links { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
-.fuss__copy { margin: 0; min-height: 44px; display: flex; align-items: center; color: var(--fuss-text); font-weight: 600; }
-.fuss__text { margin: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; color: var(--fuss-text); }
-.fuss__text .icon { color: var(--auf-blau); }
-.fuss__nav { flex: none; display: flex; flex-wrap: wrap; gap: 4px; margin-right: -12px; }
-.fuss__nav a, .lizenzen summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--fuss-link); text-decoration: underline; text-underline-offset: 0.18em; }
-.fuss__nav a { padding: 0 12px; }
-.fuss__nav a:hover, .lizenzen summary:hover { color: var(--weiss); }
-.lizenzen summary { width: fit-content; min-width: 44px; padding-right: 4px; font-size: 14px; cursor: pointer; }
-/* Zeile „Lizenzen“ + „Quellcode (MIT)“: nebeneinander; geöffnete Lizenzen nehmen die ganze Breite */
-.fuss__offen { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 20px; }
-.lizenzen[open] { flex-basis: 100%; }
-.fuss__quellcode { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--fuss-link); text-decoration: underline; text-underline-offset: 0.18em; }
-.fuss__quellcode:hover { color: var(--weiss); }
-.lizenzliste { margin: 4px 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; color: var(--fuss-text); }
-.lizenztext { max-height: 220px; overflow: auto; margin: 6px 0 0; padding: 10px; white-space: pre-wrap; font-size: 12px; line-height: 1.45; background: var(--flaeche-2); color: var(--text); border: 1px solid var(--linie); border-radius: 8px; }
+/* Gemeinsame Fußzeile aus dem Kopf-Modul (.dk-fuss in kopf.css). Ist die feste Aktionsleiste sichtbar,
+   reicht das Band unter ihr weiter (Höhe aus main.ts gemessen) – am Seitenende liegt die Fußzeile vollständig
+   über der Leiste. */
+body.mit-leiste .dk-fuss { padding-bottom: var(--leiste-hoehe, 96px); }
 
 /* ---------- Breite Bildschirme ---------- */
 /* Fließtext höchstens ca. 75 Zeichen je Zeile */
@@ -309,7 +277,6 @@ body.mit-leiste .fuss { padding-bottom: var(--leiste-hoehe, 96px); }
 }
 
 @media (max-width: 640px) {
-  .haupt { padding-block: 24px 32px; }
   .ablage { min-height: 240px; padding: 28px 16px; }
   .uebersicht { padding: 16px; }
   .karte__kopf { padding: 12px 12px 12px 14px; gap: 10px; flex-wrap: wrap; }
@@ -321,16 +288,10 @@ body.mit-leiste .fuss { padding-bottom: var(--leiste-hoehe, 96px); }
   .aktionsleiste__innen { justify-content: stretch; }
   .aktionsleiste__innen .knopf { width: 100%; }
   .aktionsleiste__text { width: 100%; text-align: center; }
-  body.mit-leiste .fuss { padding-bottom: var(--leiste-hoehe, 128px); }
+  body.mit-leiste .dk-fuss { padding-bottom: var(--leiste-hoehe, 128px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
 
-@media (max-width: 599.98px) {
-  .fuss__innen { flex-direction: column; align-items: stretch; }
-  .fuss__text { align-items: flex-start; padding-block: 10px; }
-  .fuss__text .icon { margin-top: 2px; }
-  .fuss__nav { margin: 0 0 0 -12px; }
-}

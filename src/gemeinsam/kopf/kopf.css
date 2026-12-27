@@ -4,6 +4,9 @@
    Alle Klassen und Variablen beginnen mit „dk-“. Die Seite kann setzen:
    --dk-breite (Inhaltsbreite), --dk-rand (seitlicher Abstand), --dk-start-oben (Abstand der
    Kopfleiste vom oberen Rand auf der Startseite, solange sie nicht mitläuft).
+   Die Werkzeuge nutzen zusätzlich den Seitenrahmen (dk-seite, dk-inhalt, dk-haupt, dk-seitenkopf,
+   dk-seitentitel, dk-unterzeile) und die Fußzeile (dk-fuss) – dort sind Breite und Ränder einheitlich
+   vorgegeben (--dk-breite / --dk-rand an .dk-seite).
    Schriften: Inter (Text) und Outfit 500 (Marke, Überschriften im Menü) – bringt jede Seite selbst
    lokal mit; fehlt Outfit, greift Inter. */
 
@@ -24,7 +27,8 @@
 }
 
 .dk-kopf,
-.dk-vollmenue {
+.dk-vollmenue,
+.dk-fuss {
   --dk-schrift: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --dk-schrift-titel: "Outfit", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   font-family: var(--dk-schrift);
@@ -32,7 +36,8 @@
   color: var(--dk-blau);
 }
 .dk-kopf *,
-.dk-vollmenue * { box-sizing: border-box; }
+.dk-vollmenue *,
+.dk-fuss * { box-sizing: border-box; }
 .dk-kopf :focus-visible,
 .dk-vollmenue :focus-visible,
 .dk-nach-oben:focus-visible { outline: 2px solid var(--dk-fokus); outline-offset: 3px; border-radius: 4px; }
@@ -301,4 +306,126 @@ html.dk-menue-offen .dk-nach-oben { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .dk-icon--winkel { transition: none; }
   html.js .dk-kopf { transition: none; }
+}
+
+/* ---------- Seitenrahmen der Werkzeuge ----------
+   <body class="dk-seite">: Flex-Spalte über die Fensterhöhe; der Inhalt (.dk-haupt) füllt den Rest, damit die
+   Fußzeile bei kurzem Inhalt am unteren Fensterrand steht (nicht fixiert; svh: ohne Sprung bei ein- und
+   ausfahrender Browserleiste). Kein overflow an html/body, sonst wirkt die mitlaufende Kopfleiste nicht.
+   Eine Inhaltsbreite für Kopfleiste, Inhalt und Fußzeile: wächst auf breiten Bildschirmen mit (bis 1600 px).
+   Maße in px statt rem: die Werkzeuge haben unterschiedliche Grundschriftgrößen (pdf-zu-bild 15 px). */
+.dk-seite {
+  --dk-schrift: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --dk-schrift-titel: "Outfit", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --dk-breite: clamp(960px, 62vw, 1600px);
+  --dk-rand: clamp(16px, 4vw, 24px);
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.dk-inhalt {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--dk-breite);
+  margin-inline: auto;
+  padding-inline: var(--dk-rand);
+}
+.dk-haupt { flex: 1 0 auto; box-sizing: border-box; padding-block: 32px 48px; }
+.dk-seitenkopf { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+.dk-seitentitel {
+  margin: 0;
+  color: var(--dk-blau);
+  font-family: var(--dk-schrift-titel);
+  font-weight: 300;
+  font-size: clamp(28px, 20.8px + 2vw, 40px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+@media (min-width: 1600px) { .dk-seitentitel { font-size: clamp(40px, 12.8px + 1.7vw, 56px); } }
+.dk-unterzeile {
+  margin: 0;
+  max-width: 736px;
+  color: var(--dk-neben);
+  font-family: var(--dk-schrift);
+  font-size: clamp(16px, 15.2px + 0.25vw, 18px);
+  line-height: 1.55;
+}
+@media (max-width: 640px) {
+  .dk-haupt { padding-block: 24px 32px; }
+}
+
+/* ---------- Fußzeile der Werkzeuge ----------
+   Schmales schieferblaues Band. Ab 1000 px: links der Hinweis, „© Jahr …“ eng darunter; rechts die Links in
+   einer Zeile (alles in einer Zeile bräuchte ca. 1070 px – bei 1280 px Fenster stehen 912 px zur Verfügung).
+   Schmaler: Hinweis, darunter die Links, © am Ende. Geöffnete „Lizenzen“ nehmen die ganze Breite.
+   Weiß und #D5DEEA auf Schieferblau: 11,7:1 bzw. 8,6:1. Klickflächen 44 px hoch wie überall in den Werkzeugen. */
+.dk-fuss {
+  margin-top: 24px;
+  background: var(--dk-blau);
+  color: var(--dk-weiss);
+  font-family: var(--dk-schrift);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.dk-fuss__innen {
+  max-width: var(--dk-breite, 1200px);
+  margin-inline: auto;
+  padding: 4px var(--dk-rand, clamp(20px, 4vw, 40px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+}
+.dk-fuss p { margin: 0; }
+.dk-fuss__info { margin-right: auto; display: flex; flex-direction: column; }
+.dk-fuss__hinweis { display: flex; align-items: center; gap: 8px; }
+.dk-icon--schloss { width: 18px; height: 18px; stroke-width: 1.8; color: var(--dk-flaeche-2); }
+.dk-fuss__copy { padding-left: 26px; color: var(--dk-flaeche-2); }
+.dk-fuss__nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.dk-fuss__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--dk-flaeche-2);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+.dk-fuss__link:hover { color: var(--dk-weiss); }
+.dk-fuss :focus-visible { outline: 2px solid var(--dk-weiss); outline-offset: 2px; border-radius: 3px; }
+.dk-fuss__lizenzen > summary { width: max-content; list-style-position: inside; }
+.dk-fuss__lizenzen[open] { flex-basis: 100%; padding-bottom: 8px; }
+.dk-fuss__lizenzinhalt { color: var(--dk-weiss); }
+.dk-fuss__lizenzinhalt p { max-width: 75ch; margin: 6px 0 !important; }
+.dk-fuss__lizenzinhalt ul { margin: 4px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.dk-fuss__lizenzinhalt a { color: var(--dk-flaeche-2); }
+.dk-fuss__lizenzinhalt pre {
+  max-height: 220px;
+  overflow: auto;
+  margin: 6px 0 0;
+  padding: 10px;
+  white-space: pre-wrap;
+  font-size: 12px;
+  line-height: 1.45;
+  background: var(--dk-weiss);
+  color: var(--dk-text);
+  border-radius: 8px;
+}
+/* Mit eigenem Eintrag vor „Impressum“ (z. B. „Datenschutz-Hinweis“): Hinweis zweizeilig, damit die Links in einer Zeile bleiben */
+@media (min-width: 1000px) {
+  .dk-fuss--zusatz .dk-fuss__hinweis > span { max-width: 240px; }
+  .dk-fuss--zusatz .dk-fuss__innen { padding-block: 8px; }
+}
+@media (max-width: 999.98px) {
+  .dk-fuss__innen { gap: 0 16px; }
+  .dk-fuss__info { display: contents; }
+  .dk-fuss__hinweis { flex-basis: 100%; padding-block: 8px 0; }
+  .dk-fuss__nav { gap: 0 16px; }
+  .dk-fuss__copy { order: 1; padding-left: 0; min-height: 44px; display: flex; align-items: center; }
 }

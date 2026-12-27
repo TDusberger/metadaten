@@ -68,7 +68,7 @@ Die Oberfläche weist darauf hin: **Sichtbarer Inhalt (z. B. Namen im Text) blei
 ## Aufbau
 
 ```
-index.html            Seitengerüst (Platzhalter für die Kopfleiste, drei Zustände, feste Aktionsleiste, Fußzeile)
+index.html            Seitengerüst (Platzhalter für die Kopfleiste, drei Zustände, feste Aktionsleiste, Fußzeile aus dem Modul: fussHtml)
 src/main.ts           Oberfläche und Ablauf (ohne innerHTML für Nutzerdaten)
 src/modell.ts         Befund, Fundstelle, Auswahl (Entfernen/Behalten/Ändern), Felder
 src/zusammenfassung.ts  Vergleich vorher/nachher → „Entfernt · Ersetzt · Gesetzt · Behalten“

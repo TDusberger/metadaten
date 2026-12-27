@@ -1,4 +1,4 @@
-// Gemeinsame Kopfleiste für www.dusberger.com und alle Werkzeuge: Logo „Schlüsselloch“, Marke
+// Gemeinsame Kopfleiste (und für die Werkzeuge die gemeinsame Fußzeile, fussHtml) für www.dusberger.com und alle Werkzeuge: Logo „Schlüsselloch“, Marke
 // „Dusberger · Tools“, „Werkzeuge ▾“ mit Aufklappmenü aller Kategorien, „Quellcode“, „Über mich“,
 // „Kontakt“ (umrandeter Knopf) und – nur auf der Startseite – die Sprachwahl DE | EN. Unter 1000 px
 // ein helles Vollbild-Menü mit denselben Punkten. Erzeugt fertiges HTML beim Build (Node oder
@@ -34,6 +34,7 @@ export function esc(s: string): string {
 const PFADE = {
   winkel: '<path d="M6 9l6 6 6-6"/>',
   hoch: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+  schloss: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2"/>',
 } as const;
 
 function zeichen(name: keyof typeof PFADE, klasse: string): string {
@@ -105,14 +106,6 @@ function kategorieHtml(k: KategorieMitApps, o: KopfOptionen, mitText: boolean): 
 }
 
 /**
- * Link „Quellcode (MIT)“ auf das öffentliche Repository eines Werkzeugs (für die Fußzeile), Adresse aus
- * apps.ts; öffnet im selben Tab. Die Gestaltung übernimmt die Seite (Klasse frei wählbar).
- */
-export function quellcodeLinkHtml(id: string, klasse = "fuss__quellcode", sprache: Sprache = "de"): string {
-  return `<a class="${esc(klasse)}" href="${esc(quellcodeVon(id))}" rel="noopener">${esc(KOPF_TEXTE[sprache].quellcode)}</a>`;
-}
-
-/**
  * Kopfleiste mit Aufklappmenü und Vollbild-Menü. Ohne JavaScript ist „Werkzeuge“ ein einfacher Link;
  * Knöpfe (Menüs, „Nach oben“) erscheinen erst mit JavaScript (Klasse „js“ am <html>, gesetzt von
  * kopfStarten() in kopf-verhalten.ts).
@@ -168,4 +161,51 @@ export function kopfHtml(o: KopfOptionen): string {
       <p class="dk-vollmenue__lokal">${esc(x.lokal)}</p>
     </div>
     <button type="button" class="dk-nach-oben dk-nur-mit-js" id="nach-oben" aria-label="${esc(x.nachOben)}" title="${esc(x.nachOben)}" hidden>${zeichen("hoch", "dk-icon--hoch")}</button>`;
+}
+
+export interface FussOptionen {
+  /** id des Werkzeugs: „Quellcode (MIT)“ führt zu seinem Repository aus apps.ts (fehlt es, entfällt der Link). */
+  aktuell: string;
+  /**
+   * Inhalt von „Lizenzen“ (fertiges HTML, beim Build erzeugt – keine Nutzereingaben). Ohne diesen Wert entfällt
+   * „Lizenzen“. Das <details> trägt id="lizenzen", damit die Seite dort weitere Einträge ergänzen kann.
+   */
+  lizenzen?: string;
+  /** Zusätzliche Einträge vor „Impressum“ (fertiges HTML, z. B. ein Knopf „Datenschutz-Hinweis“). */
+  zusatz?: string;
+  /** Jahr hinter „©“; Voreinstellung: Jahr beim Build. */
+  jahr?: number;
+}
+
+/**
+ * Gemeinsame Fußzeile der Werkzeuge: schieferblaues Band. Ab 1000 px links der Hinweis zur lokalen Verarbeitung mit
+ * „© Jahr Thorsten Dusberger“ darunter, rechts in einer Zeile Impressum, Datenschutz, Quellcode (MIT), Lizenzen
+ * (alles in einer Zeile bräuchte rund 1070 px, die Inhaltsbreite bei 1280 px Fenster ist 912 px). Schmaler: Hinweis,
+ * darunter die Links, © am Ende. Steht bei kurzem Inhalt am unteren Fensterrand, wenn die Seite den Seitenrahmen nutzt (<body class="dk-seite">, Inhalt mit Klasse dk-haupt).
+ * Die Startseite hat ihre eigene, größere Fußzeile.
+ */
+export function fussHtml(o: FussOptionen): string {
+  const x = KOPF_TEXTE.de;
+  const quellcode = APPS.find((a) => a.id === o.aktuell)?.quellcode
+    ? `\n      <a class="dk-fuss__link" href="${esc(quellcodeVon(o.aktuell))}" rel="noopener">${esc(x.quellcode)}</a>`
+    : "";
+  const lizenzen = o.lizenzen
+    ? `\n      <details class="dk-fuss__lizenzen" id="lizenzen">
+        <summary class="dk-fuss__link">${esc(x.lizenzen)}</summary>
+        <div class="dk-fuss__lizenzinhalt">${o.lizenzen}</div>
+      </details>`
+    : "";
+  // Mit eigenem Eintrag (zusatz) ist die Linkzeile länger: dann bricht der Hinweis links zweizeilig um (Klasse dk-fuss--zusatz)
+  return `<footer class="dk-fuss${o.zusatz ? " dk-fuss--zusatz" : ""}">
+    <div class="dk-fuss__innen">
+      <div class="dk-fuss__info">
+        <p class="dk-fuss__hinweis">${zeichen("schloss", "dk-icon--schloss")}<span>${esc(x.fussHinweis)}</span></p>
+        <p class="dk-fuss__copy">© ${o.jahr ?? new Date().getFullYear()} ${esc(x.inhaber)}</p>
+      </div>
+      <nav class="dk-fuss__nav" aria-label="${esc(x.rechtliches)}">${o.zusatz ?? ""}
+        <a class="dk-fuss__link" href="${STARTSEITE_URL}/impressum/" target="_blank" rel="noopener">${esc(x.impressum)}</a>
+        <a class="dk-fuss__link" href="${STARTSEITE_URL}/datenschutz/" target="_blank" rel="noopener">${esc(x.datenschutz)}</a>
+      </nav>${quellcode}${lizenzen}
+    </div>
+  </footer>`;
 }

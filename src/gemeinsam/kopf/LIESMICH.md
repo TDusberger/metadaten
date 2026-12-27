@@ -4,7 +4,9 @@ Eine Quelle für die Kopfleiste von www.dusberger.com und allen Werkzeugen: Logo
 (weiß auf Schieferblau), Marke „Dusberger · Tools“ (DE und EN gleich), dann **Werkzeuge ▾**
 (Aufklappmenü aller Kategorien), **Quellcode**, **Über mich**, **Kontakt** (umrandeter Knopf) und –
 nur auf der Startseite – die Sprachwahl **DE | EN** als Segment. Unter 1000 px ein helles
-Vollbild-Menü mit denselben Punkten (inkl. Sprachwahl). Dazu die Werkzeug-Daten (`apps.ts`).
+Vollbild-Menü mit denselben Punkten (inkl. Sprachwahl). Dazu die Werkzeug-Daten (`apps.ts`) und –
+seit Auftrag 13 – **Fußzeile und Seitenrahmen der Werkzeuge** (gleiche Breite, gleicher Seitentitel).
+Die Startseite behält ihre eigene, größere Fußzeile.
 
 Es gibt **nur ein helles Erscheinungsbild** (Schieferblau `#1F3A5F`, kein Dunkelmodus, kein
 Hell/Dunkel-Schalter, kein `farbschema.js`). Ein früher gespeicherter Wert `farbschema` im
@@ -26,7 +28,7 @@ In den Werkzeugen danach `npm test` und committen.
 |---|---|
 | `apps.ts` | Kategorien und Werkzeuge (Name, Kurzbeschreibung DE/EN, Adresse, Status, bei quelloffenen Werkzeugen `quellcode` = öffentliches Repository) |
 | `texte.ts` | Texte der Kopfleiste (DE/EN), Adresse der Startseite, GitHub-Konto |
-| `kopf.ts` | `kopfHtml(optionen)` – fertiges HTML, beim Build erzeugt (Node oder Vite); `quellcodeLinkHtml(id)` – Fußzeilen-Link „Quellcode (MIT)“; `THEMA_FARBE` für `<meta name="theme-color">` |
+| `kopf.ts` | `kopfHtml(optionen)` – fertiges HTML, beim Build erzeugt (Node oder Vite); `fussHtml(optionen)` – Fußzeile der Werkzeuge; `THEMA_FARBE` für `<meta name="theme-color">` |
 | `kopf.css` | Gestaltung; alle Klassen und Variablen mit `dk-` |
 | `kopf-verhalten.ts` | `kopfStarten()` – setzt die Klasse `js`, Menüs, mitlaufende Kopfleiste und Knopf „Nach oben“ (nur löschbare TS-Syntax) |
 | `pruefsumme.mjs` | Prüfsumme berechnen und prüfen |
@@ -56,8 +58,37 @@ sollten unter z-index 15 bleiben (Vollbild-Menü 20, Knopf 14).
 Scrollweg, scrollt nach oben und setzt den Fokus auf den Logo-Link. Leisten am unteren Fensterrand
 (z. B. eine Aktionsleiste) bekommen das Attribut `data-kopf-unten`; der Knopf sitzt dann darüber.
 
-Die Seite kann setzen: `--dk-breite` (Inhaltsbreite), `--dk-rand` (seitlicher Abstand),
-`--dk-start-oben` (nur Startseite).
+**Seitenrahmen der Werkzeuge** (Klassen aus `kopf.css`, Werte in px, weil pdf-zu-bild eine
+Grundschrift von 15 px hat):
+
+```html
+<body class="dk-seite">            <!-- Flex-Spalte, mindestens Fensterhöhe (100svh) -->
+  {{kopfleiste}}
+  <main class="dk-inhalt dk-haupt"> <!-- Breite --dk-breite, Ränder --dk-rand, füllt den Rest (flex: 1) -->
+    <div class="dk-seitenkopf">
+      <h1 class="dk-seitentitel">…</h1>   <!-- Outfit 300, 28–40 px (ab 1600 px bis 56 px) -->
+      <p class="dk-unterzeile">…</p>      <!-- Nebentext, 16–18 px, höchstens 736 px breit -->
+    </div>
+    …
+  </main>
+  {{fuss}}                          <!-- fussHtml(…) -->
+</body>
+```
+
+- `--dk-breite: clamp(960px, 62vw, 1600px)` (Wert wie bisher bei metadaten), `--dk-rand: clamp(16px, 4vw, 24px)`.
+  Kopfleiste, Inhalt und Fußzeile nutzen beide Variablen; eine Aktionsleiste o. ä. sollte sie ebenfalls nutzen.
+- Ist der Inhalt kurz, steht die Fußzeile am unteren Fensterrand; bei langem Inhalt danach. Sie ist nie fixiert.
+
+**Fußzeile** – `fussHtml({ aktuell, lizenzen?, zusatz?, jahr? })`: schieferblaues Band, Schrift 14 px.
+Links der Hinweis „Verarbeitung lokal im Browser – keine Übertragung, kein Tracking.“ mit „© Jahr
+Thorsten Dusberger“ darunter, rechts in einer Zeile Impressum, Datenschutz (beide auf
+www.dusberger.com, neuer Tab), Quellcode (MIT) (nur mit `quellcode` in `apps.ts`) und Lizenzen (nur mit
+`lizenzen`, ein `<details id="lizenzen">`). `zusatz` setzt eigene Einträge vor „Impressum“ (screen-recorder:
+Knopf „Datenschutz-Hinweis“); dann bricht der Hinweis links zweizeilig um (`dk-fuss--zusatz`). Unter
+1000 px: Hinweis, darunter die Links, © am Ende. Alle Links mindestens 44 px hoch. Das Jahr ist das Jahr
+beim Build (der screen-recorder ist statisch und setzt es zur Laufzeit per `textContent`).
+
+Die Seite kann außerdem setzen: `--dk-start-oben` (nur Startseite).
 
 Regeln: nichts wird zur Laufzeit von dusberger.com geladen; keine Netzwerkzugriffe; kein
 `innerHTML`; die CSP der Seiten bleibt unverändert (im screen-recorder werden HTML, CSS und Skript

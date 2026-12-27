@@ -35,6 +35,13 @@ export const KOPF_TEXTE = {
     /** Etikett an jedem Werkzeug (nur englische Fassung). */
     nurDeutsch: "",
     lokal: "Alle Werkzeuge laufen lokal im Browser.",
+    /** Fußzeile der Werkzeuge (nur Deutsch). */
+    fussHinweis: "Verarbeitung lokal im Browser – keine Übertragung, kein Tracking.",
+    inhaber: "Thorsten Dusberger",
+    rechtliches: "Rechtliches",
+    impressum: "Impressum",
+    datenschutz: "Datenschutz",
+    lizenzen: "Lizenzen",
   },
   en: {
     marke: "Dusberger · Tools",
@@ -54,6 +61,12 @@ export const KOPF_TEXTE = {
     aktuell: "open",
     nurDeutsch: "German only",
     lokal: "All tools run locally in your browser.",
+    fussHinweis: "Processed locally in your browser – no transfer, no tracking.",
+    inhaber: "Thorsten Dusberger",
+    rechtliches: "Legal",
+    impressum: "Legal notice",
+    datenschutz: "Privacy",
+    lizenzen: "Licences",
   },
 } as const;
 
