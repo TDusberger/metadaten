@@ -44,12 +44,19 @@ export async function ausfuehren() {
   g.pruefe(`Cache: ${assets.length} Dateien in /assets (mit Inhalts-Hash) 1 Jahr immutable`, assets.length >= 8 && assets.every((p) => /-[\w-]{8}\.\w+$/.test(p) && cache(p) === "public, max-age=31536000, immutable"), assets.join(", "));
   g.pruefe("Kein /farbschema.js mehr (weder Datei noch Cache-Regel)", !dateien.includes("/farbschema.js") && !JSON.stringify(VERCEL_JSON).includes("farbschema"));
   {
+    // Eigenes Icon (Auftrag 11, erzeugt in dusberger-com mit npm run werkzeug-icons): Favicon vereinfacht –
+    // Werkzeugzeichen „radierer“ weiß auf Schieferblau; Apple-Touch-Icon mit Schlüsselloch und Abzeichen
     const svg = readFileSync(join(PROJEKT, "public", "favicon.svg"), "utf8"), ico = readFileSync(join(PROJEKT, "public", "favicon.ico"));
-    g.pruefe("Favicon wie www.dusberger.com: weißes Schlüsselloch auf Schieferblau (#1F3A5F), kein Petrol/Kupfer; favicon.ico mit einem 32×32-PNG",
-      svg.includes('fill="#1f3a5f"') && svg.includes('d="M6.5 11 L13.5 11 L15 22 L5 22 Z"') && !/#0f3b3d|#e8b98a/i.test(svg) &&
-        ico.readUInt16LE(2) === 1 && ico.readUInt16LE(4) === 1 && ico[6] === 32 && ico[7] === 32 && ico.readUInt32BE(ico.readUInt32LE(18)) === 0x89504e47);
+    const apple = readFileSync(join(PROJEKT, "public", "apple-touch-icon.png"));
+    const icoBilder = [0, 1].map((i) => { const e = 6 + 16 * i, n = ico.readUInt32LE(e + 8), o = ico.readUInt32LE(e + 12); return { kante: ico[e], png: ico.subarray(o, o + n) }; });
+    const pngMasse = (b) => b.readUInt32BE(0) === 0x89504e47 ? [b.readUInt32BE(16), b.readUInt32BE(20)].join("×") : null;
+    g.pruefe("Favicon: eigenes Werkzeugzeichen „radierer“ weiß auf Schieferblau (#1F3A5F), kein Petrol/Kupfer",
+      svg.includes('data-zeichen="radierer"') && svg.includes('fill="#1f3a5f"') && svg.includes("#ffffff") && !/#0f3b3d|#e8b98a/i.test(svg), svg.slice(0, 120));
+    g.pruefe("favicon.ico enthält 16×16 und 32×32 (PNG)", ico.readUInt16LE(2) === 1 && ico.readUInt16LE(4) === 2 &&
+      icoBilder.map((b) => `${b.kante}:${pngMasse(b.png)}`).join() === "16:16×16,32:32×32", icoBilder.map((b) => `${b.kante}:${pngMasse(b.png)}`).join());
+    g.pruefe("apple-touch-icon.png: PNG 180×180", pngMasse(apple) === "180×180", pngMasse(apple));
   }
-  g.pruefe("Cache: Favicons 1 Woche", ["/favicon.svg", "/favicon.ico"].every((p) => cache(p) === "public, max-age=604800"));
+  g.pruefe("Cache: Favicons und Apple-Touch-Icon 1 Woche", ["/favicon.svg", "/favicon.ico", "/apple-touch-icon.png"].every((p) => cache(p) === "public, max-age=604800"));
   const ohneCache = pfade.filter((p) => !cache(p));
   g.pruefe("Jede ausgelieferte Datei hat eine Cache-Regel", !ohneCache.length, ohneCache.join(", "));
   g.pruefe("Kein Content-Type in vercel.json (setzt Vercel selbst)", !VERCEL_JSON.headers.flatMap((r) => r.headers).some((x) => /^content-type$/i.test(x.key)));

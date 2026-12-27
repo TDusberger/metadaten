@@ -69,7 +69,7 @@ const pdfChunk = js.filter((d) => d !== einstieg && text(d).includes(PDFLIB));
 if (!einstieg) fehler("index.html: Einstiegsskript nicht gefunden");
 else if (text(einstieg).includes(PDFLIB)) fehler("pdf-lib steckt im Einstiegsskript (soll erst bei Bedarf geladen werden)");
 if (pdfChunk.length !== 1) fehler(`pdf-lib: ${pdfChunk.length} eigene Dateien gefunden, erwartet 1`);
-for (const d of ["favicon.svg", "favicon.ico"]) if (!dateien.includes(d)) fehler(`Pflichtdatei fehlt: ${d}`);
+for (const d of ["favicon.svg", "favicon.ico", "apple-touch-icon.png"]) if (!dateien.includes(d)) fehler(`Pflichtdatei fehlt: ${d}`);
 for (const d of dateien) if (d.split("/").pop() === ".htaccess") fehler(`${d}: .htaccess gehört nicht in dist (Hosting auf Vercel)`);
 // Schriften wie auf www.dusberger.com: Inter und Outfit (300/500), kein Source Serif 4 und kein Space Grotesk mehr
 for (const d of dateien) if (/space-?grotesk|source-serif/i.test(d)) fehler(`${d}: Space-Grotesk- oder Source-Serif-Datei in dist`);

@@ -157,9 +157,9 @@ export async function ausfuehren() {
     g.abschnitt("Sicherheit");
     const probleme = await b.probleme(p);
     g.pruefe("Keine CSP-Verstöße, Konsolenfehler oder externen Anfragen (Links auf dusberger.com werden nicht geladen)", !probleme.length, probleme.join(" | "));
-    g.pruefe("Server sah nur GET auf /, /assets/… und /favicon.svg (kein farbschema.js mehr)",
-      server.protokoll.every((a) => a.methode === "GET" && a.status === 200 && (a.pfad === "/" || a.pfad.startsWith("/assets/") || a.pfad === "/favicon.svg")),
-      JSON.stringify(server.protokoll.filter((a) => a.status !== 200)));
+    g.pruefe("Server sah nur GET auf /, /assets/…, /favicon.svg, /favicon.ico und /apple-touch-icon.png (kein farbschema.js mehr)",
+      server.protokoll.every((a) => a.methode === "GET" && a.status === 200 && (a.pfad === "/" || a.pfad.startsWith("/assets/") || ["/favicon.svg", "/favicon.ico", "/apple-touch-icon.png"].includes(a.pfad))),
+      JSON.stringify(server.protokoll.filter((a) => a.status !== 200 || !(a.pfad === "/" || a.pfad.startsWith("/assets/") || ["/favicon.svg", "/favicon.ico", "/apple-touch-icon.png"].includes(a.pfad)))));
     await ctx.close();
   } finally {
     await browser.close();

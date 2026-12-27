@@ -593,8 +593,8 @@ export async function ausfuehren() {
     g.pruefe("Keine externen Anfragen (nur der eigene Server)", !u.extern.length, u.extern.join(", "));
     g.pruefe("Keine Konsolenfehler oder -warnungen, keine Skriptfehler", !u.konsole.length && !u.fehler.length, [...u.konsole, ...u.fehler].join(" | "));
     const anfragen = server.protokoll;
-    g.pruefe("Server sah nur GET auf /, /assets/… und /favicon.svg – kein Upload, keine 404 (kein farbschema.js mehr)",
-      anfragen.every((a) => a.methode === "GET" && a.status === 200 && (a.pfad === "/" || a.pfad.startsWith("/assets/") || a.pfad === "/favicon.svg")), JSON.stringify(anfragen.filter((a) => !(a.methode === "GET" && a.status === 200))));
+    g.pruefe("Server sah nur GET auf /, /assets/…, /favicon.svg, /favicon.ico und /apple-touch-icon.png – kein Upload, keine 404 (kein farbschema.js mehr)",
+      anfragen.every((a) => a.methode === "GET" && a.status === 200 && (a.pfad === "/" || a.pfad.startsWith("/assets/") || ["/favicon.svg", "/favicon.ico", "/apple-touch-icon.png"].includes(a.pfad))), JSON.stringify(anfragen.filter((a) => !(a.methode === "GET" && a.status === 200))));
     g.pruefe("pdf-lib erst bei Bedarf geladen (eigene Datei)", anfragen.filter((a) => a.pfad.startsWith("/assets/") && a.pfad.endsWith(".js")).length === 2);
     await ctx.close();
 
