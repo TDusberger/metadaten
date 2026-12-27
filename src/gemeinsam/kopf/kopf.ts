@@ -1,11 +1,12 @@
-// Gemeinsame Kopfleiste für www.dusberger.com und alle Werkzeuge: Logo, „Werkzeuge ▾“ mit
-// Aufklappmenü aller Kategorien, „Über mich“, „Kontakt“, Hell/Dunkel und unter 1000 px ein
-// Vollbild-Menü (dort auch DE/EN und Hell/Dunkel). Erzeugt fertiges HTML beim Build (Node oder
+// Gemeinsame Kopfleiste für www.dusberger.com und alle Werkzeuge: Logo „Schlüsselloch“, Marke
+// „Dusberger · Tools“, „Werkzeuge ▾“ mit Aufklappmenü aller Kategorien, „Quellcode“, „Über mich“,
+// „Kontakt“ (umrandeter Knopf) und – nur auf der Startseite – die Sprachwahl DE | EN. Unter 1000 px
+// ein helles Vollbild-Menü mit denselben Punkten. Erzeugt fertiges HTML beim Build (Node oder
 // Vite) – keine Browser-APIs, nichts wird zur Laufzeit nachgeladen.
 // Teil des Moduls gemeinsam/kopf (siehe LIESMICH.md). Alle Klassen beginnen mit „dk-“, damit sie
 // nicht mit den Klassen der Werkzeuge zusammenstoßen.
-import { appText, kategorienMitApps, quellcodeVon, type KategorieMitApps } from "./apps.ts";
-import { KOPF_TEXTE, STARTSEITE_URL, type Sprache } from "./texte.ts";
+import { APPS, appText, kategorienMitApps, quellcodeVon, type KategorieMitApps } from "./apps.ts";
+import { GITHUB_KONTO, KOPF_TEXTE, STARTSEITE_URL, type Sprache } from "./texte.ts";
 
 export interface KopfOptionen {
   sprache: Sprache;
@@ -16,11 +17,14 @@ export interface KopfOptionen {
    * "https://www.dusberger.com/" (Werkzeuge; Voreinstellung).
    */
   startseite?: string;
-  /** Sprachwahl DE/EN (nur auf den Startseiten): Adressen der beiden Fassungen. */
+  /** Sprachwahl DE | EN (nur auf den Startseiten): Adressen der beiden Fassungen. */
   sprachwahl?: { de: string; en: string };
-  /** id des Werkzeugs, auf dessen Seite die Kopfleiste steht (Menü: aria-current="page"). */
+  /** id des Werkzeugs, auf dessen Seite die Kopfleiste steht (Menü: aria-current="page"; „Quellcode“ = sein Repository). */
   aktuell?: string;
 }
+
+/** Farbe der Browserleiste (theme-color): Seitengrund, es gibt nur noch das helle Erscheinungsbild. */
+export const THEMA_FARBE = "#f2f3f2";
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[z]!);
@@ -29,9 +33,7 @@ export function esc(s: string): string {
 // Linien-Zeichen im 24er-Raster (Farbe aus CSS über currentColor)
 const PFADE = {
   winkel: '<path d="M6 9l6 6 6-6"/>',
-  mond: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   hoch: '<path d="M12 19V5M5 12l7-7 7 7"/>',
-  sonne: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
 } as const;
 
 function zeichen(name: keyof typeof PFADE, klasse: string): string {
@@ -41,36 +43,34 @@ function zeichen(name: keyof typeof PFADE, klasse: string): string {
   );
 }
 
-/** Logo „Schlüsselloch“ (weißer Rahmen, Schlüsselloch Kupfer) für die Kopfleiste, auf Petrol-Kachel. */
+/** Logo „Schlüsselloch“: weißes Schlüsselloch auf der schieferblauen Kachel (Kachel aus CSS). */
 export function logoKleinHtml(): string {
   return (
-    `<svg class="dk-marke__logo" viewBox="0 0 100 100" width="30" height="30" aria-hidden="true" focusable="false">` +
-    `<rect x="14" y="14" width="72" height="72" rx="20" fill="none" stroke="#ffffff" stroke-width="8"/>` +
-    `<circle cx="50" cy="43" r="11" fill="#e8b98a"/><path d="M44.5 50 L40 70 H60 L55.5 50 Z" fill="#e8b98a"/></svg>`
+    `<svg class="dk-marke__logo" viewBox="0 0 20 24" width="20" height="24" aria-hidden="true" focusable="false">` +
+    `<circle cx="10" cy="8" r="6" fill="#ffffff"/><path d="M6.5 11 L13.5 11 L15 22 L5 22 Z" fill="#ffffff"/></svg>`
   );
 }
 
-function schemaKnoepfe(o: KopfOptionen): string {
-  const x = KOPF_TEXTE[o.sprache];
-  return `<div class="dk-schalter dk-nur-mit-js" role="group" aria-label="${esc(x.darstellung)}">
-            <button type="button" class="dk-schalter__knopf" data-farbschema-wahl="dunkel" aria-pressed="false" aria-label="${esc(x.dunkel)}">${zeichen("mond", "dk-icon--schalter")}</button>
-            <button type="button" class="dk-schalter__knopf" data-farbschema-wahl="hell" aria-pressed="false" aria-label="${esc(x.hell)}">${zeichen("sonne", "dk-icon--schalter")}</button>
-          </div>`;
+/**
+ * Adresse für „Quellcode“: auf der Startseite (ohne aktuelles Werkzeug) das GitHub-Konto, in einem
+ * Werkzeug sein Repository aus apps.ts; ohne eingetragenes Repository entfällt der Punkt (null).
+ */
+export function quellcodeZiel(o: KopfOptionen): string | null {
+  if (!o.aktuell) return GITHUB_KONTO;
+  return APPS.find((a) => a.id === o.aktuell)?.quellcode ? quellcodeVon(o.aktuell) : null;
 }
 
-function sprachKnoepfe(o: KopfOptionen): string {
+/** Sprachwahl DE | EN als Segment (role="group"); die aktive Sprache trägt aria-current="page". */
+function sprachSegment(o: KopfOptionen, klasse: string): string {
   if (!o.sprachwahl) return "";
   const x = KOPF_TEXTE[o.sprache];
   const knopf = (s: Sprache) =>
-    `<a class="dk-schalter__knopf" href="${esc(o.sprachwahl![s])}" hreflang="${s}" lang="${s}"${o.sprache === s ? ' aria-current="page"' : ""}>${s.toUpperCase()}</a>`;
-  return `<nav class="dk-schalter dk-sprachwahl" aria-label="${esc(x.sprache)}">
-            ${knopf("de")}
-            ${knopf("en")}
-          </nav>`;
+    `<a class="dk-segment__knopf" href="${esc(o.sprachwahl![s])}" hreflang="${s}" lang="${s}"${o.sprache === s ? ' aria-current="page"' : ""}>${s.toUpperCase()}</a>`;
+  return `<div class="dk-segment ${klasse}" role="group" aria-label="${esc(x.sprache)}">${knopf("de")}${knopf("en")}</div>`;
 }
 
 /**
- * Schriftzug „Dusberger · Werkzeuge“: Der Zusatz ab „ · “ wird unter 430 px nur optisch ausgeblendet
+ * Schriftzug „Dusberger · Tools“: Der Zusatz ab „ · “ wird unter 430 px nur optisch ausgeblendet
  * (bleibt für Screenreader im Linknamen), damit nichts abgeschnitten wird.
  */
 function markeHtml(marke: string): string {
@@ -113,9 +113,9 @@ export function quellcodeLinkHtml(id: string, klasse = "fuss__quellcode", sprach
 }
 
 /**
- * Kopfleiste mit Aufklappmenü und Vollbild-Menü. Ohne JavaScript sind „Werkzeuge“, „Über mich“ und
- * „Kontakt“ einfache Links; Knöpfe (Menüs, Hell/Dunkel) erscheinen erst mit JavaScript (Klasse
- * „js“ am <html>, gesetzt von farbschema.js).
+ * Kopfleiste mit Aufklappmenü und Vollbild-Menü. Ohne JavaScript ist „Werkzeuge“ ein einfacher Link;
+ * Knöpfe (Menüs, „Nach oben“) erscheinen erst mit JavaScript (Klasse „js“ am <html>, gesetzt von
+ * kopfStarten() in kopf-verhalten.ts).
  */
 export function kopfHtml(o: KopfOptionen): string {
   const x = KOPF_TEXTE[o.sprache];
@@ -123,11 +123,10 @@ export function kopfHtml(o: KopfOptionen): string {
   const start = basis === "";
   const heim = start ? "#start" : basis;
   const kats = kategorienMitApps();
-  const andere: Sprache = o.sprache === "de" ? "en" : "de";
-  const andereSprache = o.sprachwahl
-    ? `<a class="dk-vollmenue__sprache" href="${esc(o.sprachwahl[andere])}" hreflang="${andere}" lang="${andere}">${esc(x.andereSprache)}</a>`
-    : "";
-  return `<header class="dk-kopf${start ? " dk-kopf--szene" : ""}" id="top">
+  const quellcode = quellcodeZiel(o);
+  const quellcodePill = quellcode ? `\n          <a class="dk-pill" href="${esc(quellcode)}" rel="noopener">${esc(x.quellcodeKurz)}</a>` : "";
+  const quellcodeVoll = quellcode ? `\n          <li><a href="${esc(quellcode)}" rel="noopener" data-menue-link>${esc(x.quellcodeKurz)}</a></li>` : "";
+  return `<header class="dk-kopf${start ? " dk-kopf--start" : ""}" id="top">
       <div class="dk-kopf__innen">
         <a class="dk-marke" href="${esc(heim)}">
           <span class="dk-marke__zeichen">${logoKleinHtml()}</span>
@@ -141,14 +140,11 @@ export function kopfHtml(o: KopfOptionen): string {
               ${kats.map((k) => kategorieHtml(k, o, true)).join("\n              ")}
             </div>
           </div>
-          <a class="dk-pill dk-nur-ohne-js" href="${esc(basis)}#werkzeuge">${esc(x.werkzeuge)}</a>
+          <a class="dk-pill dk-nur-ohne-js" href="${esc(basis)}#werkzeuge">${esc(x.werkzeuge)}</a>${quellcodePill}
           <a class="dk-pill" href="${esc(basis)}#ueber">${esc(x.ueber)}</a>
-          <a class="dk-pill" href="${esc(basis)}#kontakt">${esc(x.kontaktKurz)}</a>
+          <a class="dk-pill dk-pill--kontakt" href="${esc(basis)}#kontakt">${esc(x.kontaktKurz)}</a>
+          ${sprachSegment(o, "dk-segment--kopf")}
         </nav>
-        <div class="dk-kopf__rechts">
-          ${sprachKnoepfe(o)}
-          ${schemaKnoepfe(o)}
-        </div>
         <button type="button" class="dk-menueknopf dk-nur-mit-js" id="menue-knopf" aria-expanded="false" aria-controls="vollmenue">${esc(x.menue)}</button>
       </div>
     </header>
@@ -157,14 +153,11 @@ export function kopfHtml(o: KopfOptionen): string {
         <span class="dk-vollmenue__marke">${markeHtml(x.marke)}</span>
         <button type="button" class="dk-vollmenue__zu" data-menue-zu>${esc(x.schliessen)}</button>
       </div>
-      <div class="dk-vollmenue__einstellungen">
-        ${andereSprache}
-        ${schemaKnoepfe(o)}
-      </div>
+      ${sprachSegment(o, "dk-segment--voll")}
       <nav class="dk-vollmenue__nav" aria-label="${esc(x.menue)}">
         <ul class="dk-vollmenue__haupt">
           <li><a href="${esc(heim)}" data-menue-link>${esc(x.start)}</a></li>
-          <li><a href="${esc(basis)}#werkzeuge" data-menue-link>${esc(x.werkzeuge)}</a></li>
+          <li><a href="${esc(basis)}#werkzeuge" data-menue-link>${esc(x.werkzeuge)}</a></li>${quellcodeVoll}
           <li><a href="${esc(basis)}#ueber" data-menue-link>${esc(x.ueber)}</a></li>
           <li><a href="${esc(basis)}#kontakt" data-menue-link>${esc(x.kontaktKurz)}</a></li>
         </ul>

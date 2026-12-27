@@ -42,16 +42,16 @@ export async function ausfuehren() {
   g.pruefe("Cache: / und /index.html no-cache", cache("/") === "no-cache" && cache("/index.html") === "no-cache");
   const assets = dateien.filter((p) => p.startsWith("/assets/"));
   g.pruefe(`Cache: ${assets.length} Dateien in /assets (mit Inhalts-Hash) 1 Jahr immutable`, assets.length >= 8 && assets.every((p) => /-[\w-]{8}\.\w+$/.test(p) && cache(p) === "public, max-age=31536000, immutable"), assets.join(", "));
-  g.pruefe("Cache: /farbschema.js no-cache (Dateiname ohne Inhalts-Hash)", dateien.includes("/farbschema.js") && cache("/farbschema.js") === "no-cache");
+  g.pruefe("Kein /farbschema.js mehr (weder Datei noch Cache-Regel)", !dateien.includes("/farbschema.js") && !JSON.stringify(VERCEL_JSON).includes("farbschema"));
   g.pruefe("Cache: Favicons 1 Woche", ["/favicon.svg", "/favicon.ico"].every((p) => cache(p) === "public, max-age=604800"));
   const ohneCache = pfade.filter((p) => !cache(p));
   g.pruefe("Jede ausgelieferte Datei hat eine Cache-Regel", !ohneCache.length, ohneCache.join(", "));
   g.pruefe("Kein Content-Type in vercel.json (setzt Vercel selbst)", !VERCEL_JSON.headers.flatMap((r) => r.headers).some((x) => /^content-type$/i.test(x.key)));
-  // localStorage nur für die Wahl Hell/Dunkel (Schlüssel „farbschema“), sonst nichts
+  // localStorage nur zum Löschen des früheren Hell/Dunkel-Werts (Schlüssel „farbschema“), sonst nichts
   // (die gemeinsame Kopfleiste hält den Schlüssel in einer Konstante – im Bündel z. B. var e=`farbschema`)
-  const ohneFarbschema = (t) => t.replace(/localStorage\.(?:get|set)Item\(\s*(?:["'`]farbschema["'`]|([A-Za-z_$][\w$]*)\s*[,)])/g, (m, name) =>
+  const ohneFarbschema = (t) => t.replace(/localStorage\.removeItem\(\s*(?:["'`]farbschema["'`]|([A-Za-z_$][\w$]*)\s*\))/g, (m, name) =>
     !name || new RegExp(`(?:^|[^\\w$])${name.replace(/\$/g, "\\$")}\\s*=\\s*["'\`]farbschema["'\`]`).test(t) ? "" : m);
-  g.pruefe("Keine Cookies, kein Tracking: kein Set-Cookie, kein document.cookie/sessionStorage/indexedDB, localStorage nur für „farbschema“",
+  g.pruefe("Keine Cookies, kein Tracking: kein Set-Cookie, kein document.cookie/sessionStorage/indexedDB, localStorage nur zum Löschen von „farbschema“",
     !VERCEL_JSON.headers.flatMap((r) => r.headers).some((x) => /cookie/i.test(x.key)) &&
       // Kommentare in /farbschema.js (unverändert aus dem gemeinsamen Modul, nicht minimiert) zählen nicht
       dateien.filter((d) => d.endsWith(".js")).every((d) => {

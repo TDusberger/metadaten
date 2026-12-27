@@ -593,5 +593,5 @@ new ResizeObserver(() => document.documentElement.style.setProperty("--leiste-ho
 
 zeigen();
 
-// Gemeinsame Kopfleiste: Menüs und Hell/Dunkel (Standard dunkel, Wahl im localStorage)
+// Gemeinsame Kopfleiste: Menüs, mitlaufende Leiste und Knopf „Nach oben“ (nur helles Erscheinungsbild)
 kopfStarten();

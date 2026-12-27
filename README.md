@@ -75,14 +75,12 @@ src/zusammenfassung.ts  Vergleich vorher/nachher → „Entfernt · Ersetzt · G
 src/formate/          ooxml.ts, jpeg.ts, png.ts, webp.ts, pdf.ts, exif.ts (TIFF lesen/schreiben),
                       xmp.ts (XMP/IPTC), xml.ts, bytes.ts, index.ts (Erkennung am Inhalt)
 src/icons.ts          Symbole (Inline-SVG)
-src/style.css         Gestaltung wie www.dusberger.com (Petrol & Kupfer, Standard dunkel, hell über den Schalter,
-                      Breite bis 1600 px), Schriften lokal (src/fonts); bindet src/gemeinsam/kopf/kopf.css ein
-src/gemeinsam/kopf/   Gemeinsame Kopfleiste aller Seiten (Logo, „Werkzeuge ▾“, Über mich, Kontakt, Hell/Dunkel,
-                      Vollbild-Menü unter 1000 px; mitlaufend; Knopf „Nach oben“, der über Leisten mit dem
+src/style.css         Gestaltung wie www.dusberger.com (Petrol & Kupfer, nur hell – seit Auftrag 09 der Startseite
+                      kein Dunkelmodus –, Breite bis 1600 px), Schriften lokal (src/fonts); bindet src/gemeinsam/kopf/kopf.css ein
+src/gemeinsam/kopf/   Gemeinsame Kopfleiste aller Seiten (Logo, „Dusberger · Tools“, „Werkzeuge ▾“, Quellcode, Über mich,
+                      Kontakt, Vollbild-Menü unter 1000 px; mitlaufend; Knopf „Nach oben“, der über Leisten mit dem
                       Attribut data-kopf-unten sitzt – hier die Aktionsleiste). Kopie aus dusberger-com („npm run kopf-verteilen“) –
                       hier NICHT ändern; PRUEFSUMME.txt wird in npm test und im Build geprüft
-public/farbschema.js  = src/gemeinsam/kopf/farbschema.js (byte-gleich): setzt die gespeicherte Wahl vor dem CSS
-                      (kein Aufblitzen; eigene Datei wegen CSP); ohne Wahl gilt dunkel
 vite.config.ts        Build; setzt Kopfleiste, Jahr, Symbole und Lizenztexte (aus node_modules) in index.html ein
 scripts/check-build.mjs  Prüft dist/: keine externen Ressourcen, CSP-tauglich, pdf-lib nachgeladen
 vercel.json           Header, CSP, Cache-Regeln
@@ -117,13 +115,12 @@ npm test           # baut und führt alle Tests aus
 - **Gemeinsame Kopfleiste:** Prüfsumme der Kopie `src/gemeinsam/kopf` (mit Gegenprobe), Logo, Aufklappmenü
   „Werkzeuge“ mit allen Kategorien und diesem Werkzeug als aktuell (`aria-current="page"`), Links „Über mich“
   und „Kontakt“ auf www.dusberger.com, keine Sprachwahl, Escape/Klick außerhalb, unter 1000 px nur Logo und
-  „Menü“ mit Vollbild-Menü (Hell/Dunkel, Fokusfalle), keine CSP-Verstöße und externen Anfragen.
+  „Menü“ mit Vollbild-Menü (Fokusfalle), keine CSP-Verstöße und externen Anfragen.
 - **Oberfläche (Edge headless):** über `tests/vercel-server.mjs` mit den Headern aus `vercel.json`.
   Ganzer Ablauf mit Klicks, „Für alle Dateien übernehmen“, Downloads und ZIP, deren Bytes geprüft
   werden; keine CSP-Verstöße, keine externen Anfragen, keine Konsolenfehler; Kontrast, Zielgrößen
-  ≥ 44 px, kein Überlauf bei 375–3840 px; Standard dunkel unabhängig vom System (vollständig, Kontrast in
-  beiden Schemata, auch mit geöffneten Menüs), Schalter Hell/Dunkel mit localStorage, kein Aufblitzen,
-  ohne JavaScript dunkel, Logo, Fokusring, Fußzeile. Screenshots unter `tests/.tmp/screenshots`.
+  ≥ 44 px, kein Überlauf bei 375–3840 px; nur hell, unabhängig vom System (Kontrast auch mit geöffneten
+  Menüs), kein Hell/Dunkel-Schalter, alter Wert „farbschema“ im localStorage wird gelöscht, Logo, Fokusring, Fußzeile. Screenshots unter `tests/.tmp/screenshots`.
 - **Feinheiten (Auftrag 08, `tests/feinheiten.test.mjs`):** Fußzeile bei kurzem Inhalt am unteren
   Fensterrand, bei langem am Seitenende; mitlaufende Kopfleiste mit Ergebnis aus 14 Testdateien (aus- und
   eingeblendet, deckend mit Trennlinie, bleibt bei offenem Menü und bei Fokus, kein Layout-Sprung);

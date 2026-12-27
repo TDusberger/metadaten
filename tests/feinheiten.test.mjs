@@ -21,7 +21,6 @@ async function kontext(browser, basis, schema, opt = {}) {
     window.__csp = [];
     document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
   });
-  if (schema === "hell") await ctx.addInitScript(() => { try { localStorage.setItem("farbschema", "hell"); } catch { /* about:blank */ } });
   const b = { extern: [], konsole: [], fehler: [] };
   ctx.on("request", (r) => { const url = r.url(); if (/^https?:/.test(url) && !url.startsWith(basis)) b.extern.push(url); });
   ctx.on("page", (p) => {
@@ -35,7 +34,8 @@ async function kontext(browser, basis, schema, opt = {}) {
 /** rgb(a)-Text → [r, g, b, a] */
 const rgba = (s) => { const z = s.match(/[\d.]+/g).map(Number); return [z[0], z[1], z[2], z[3] ?? 1]; };
 const hex = ([r, g, b]) => "#" + [r, g, b].map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
-const grauNeutral = (s) => { const [r, g, b] = rgba(s); return Math.max(r, g, b) - Math.min(r, g, b) <= 6; };
+const NEBEN = "rgb(93, 101, 116)"; // Nebentext #5D6574 (helle Kopfleiste, Auftrag 09)
+const grauNeutral = (s) => s === NEBEN;
 
 /** Zwei Animationsbilder warten (Scroll-Ereignisse sind dann verarbeitet). */
 const bilder = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -78,7 +78,7 @@ export async function ausfuehren() {
   try {
     // ---------- 1. Aufklappmenü deckend ----------
     g.abschnitt("Aufklappmenü „Werkzeuge ▾“ vollständig deckend");
-    for (const schema of ["dunkel", "hell"]) {
+    for (const schema of ["hell"]) {
       const { ctx } = await kontext(browser, basis, schema, { viewport: { width: 1920, height: 950 } });
       const p = await ctx.newPage();
       await p.goto(basis);
@@ -91,7 +91,7 @@ export async function ausfuehren() {
     // ---------- 2. Fußzeile am unteren Fensterrand ----------
     g.abschnitt("Fußzeile: bei kurzem Inhalt am unteren Fensterrand, bei langem Inhalt am Seitenende");
     {
-      const { ctx, b } = await kontext(browser, basis, "dunkel", { viewport: { width: 1920, height: 950 } });
+      const { ctx, b } = await kontext(browser, basis, "hell", { viewport: { width: 1920, height: 950 } });
       const p = await ctx.newPage();
       const fussMessen = () => p.evaluate(async () => {
         await document.fonts.ready;
@@ -124,7 +124,7 @@ export async function ausfuehren() {
     // ---------- 3. Name auf dem Handy ----------
     g.abschnitt("Name in der Kopfleiste: unter 430 px nur „Dusberger“, nichts abgeschnitten, eine Zeile mit „Menü“");
     {
-      const { ctx } = await kontext(browser, basis, "dunkel", { viewport: { width: 390, height: 844 } });
+      const { ctx } = await kontext(browser, basis, "hell", { viewport: { width: 390, height: 844 } });
       const p = await ctx.newPage();
       await p.goto(basis);
       await p.evaluate(() => document.fonts.ready);
@@ -139,17 +139,17 @@ export async function ausfuehren() {
             eineZeile: Math.abs((marke.top + marke.bottom) / 2 - (knopf.top + knopf.bottom) / 2) < 4 && marke.right <= knopf.left, rechts: knopf.right, vw: document.documentElement.clientWidth };
         });
         const zusatzSoll = w >= 430;
-        g.pruefe(`${w} px: ${zusatzSoll ? "ganzer Name" : "nur „Dusberger“"} sichtbar, kein Abschneiden, keine Auslassungspunkte, eine Zeile mit „Menü“; Linkname „Dusberger · Werkzeuge“`,
+        g.pruefe(`${w} px: ${zusatzSoll ? "ganzer Name" : "nur „Dusberger“"} sichtbar, kein Abschneiden, keine Auslassungspunkte, eine Zeile mit „Menü“; Linkname „Dusberger · Tools“`,
           !m.abgeschnitten && m.punkte !== "ellipsis" && m.zusatzSichtbar === zusatzSoll && m.zusatzAnzeige !== "none" && m.zusatzVis !== "hidden" &&
-            m.eineZeile && m.rechts <= m.vw && m.linkname === "Dusberger · Werkzeuge", JSON.stringify(m));
+            m.eineZeile && m.rechts <= m.vw && m.linkname === "Dusberger · Tools", JSON.stringify(m));
       }
       await ctx.close();
     }
 
     // ---------- 5. Geplante Werkzeuge neutral grau ----------
-    g.abschnitt("Geplante Werkzeuge in den Menüs: neutrales Grau, kleiner als fertige, „Bald“ als Etikett, kein Link, kein Hover");
+    g.abschnitt("Geplante Werkzeuge in den Menüs: Nebentext-Grau, kleiner als fertige, „In Arbeit“ als Etikett, kein Link, kein Hover");
     const baldAnzahl = baldApps().length;
-    for (const schema of ["dunkel", "hell"]) {
+    for (const schema of ["hell"]) {
       const { ctx } = await kontext(browser, basis, schema, { viewport: { width: 1920, height: 950 } });
       const p = await ctx.newPage();
       for (const [art, breite, oeffnen, wurzel] of [["Aufklappmenü", 1920, "#werkzeuge-knopf", "#werkzeuge-menue"], ["Vollbild-Menü", 390, "#menue-knopf", "#vollmenue"]]) {
@@ -168,10 +168,10 @@ export async function ausfuehren() {
           return { bald, live, hg: getComputedStyle(w).backgroundColor };
         }, wurzel);
         const b0 = m.bald[0];
-        g.pruefe(`${schema} ${art}: ${m.bald.length} geplante Einträge neutral grau (max − min ≤ 6), normales Gewicht, kleiner (${b0?.schrift} px) als fertige (${Math.min(...m.live)} px)`,
+        g.pruefe(`${schema} ${art}: ${m.bald.length} geplante Einträge im Nebentext-Grau #5D6574, normales Gewicht, kleiner (${b0?.schrift} px) als fertige (${Math.min(...m.live)} px)`,
           m.bald.length === baldAnzahl && m.bald.every((b) => grauNeutral(b.farbe) && Number(b.gewicht) === 400 && b.schrift < Math.min(...m.live)), JSON.stringify(b0));
-        g.pruefe(`${schema} ${art}: „Bald“ als kleines graues Etikett hinter dem Namen (statt „· Bald“), kein Pfeil, kein Link`,
-          m.bald.every((b) => b.etikett === "Bald" && grauNeutral(b.etikettFarbe) && b.etikettRahmen === "solid" && !b.text.includes("·") && !b.text.includes("→") && b.links === 0), JSON.stringify(b0));
+        g.pruefe(`${schema} ${art}: „In Arbeit“ als kleines graues Etikett hinter dem Namen, kein Pfeil, kein Link`,
+          m.bald.every((b) => b.etikett === "In Arbeit" && grauNeutral(b.etikettFarbe) && b.etikettRahmen === "solid" && !b.text.includes("·") && !b.text.includes("→") && b.links === 0), JSON.stringify(b0));
         g.pruefe(`${schema} ${art}: Hintergrund deckend, Kontrast der geplanten Einträge ≥ 4,5:1 auf ${m.hg}`,
           rgba(m.hg)[3] === 1 && m.bald.every((b) => kontrast(hex(rgba(b.farbe)), hex(rgba(m.hg))) >= 4.5), b0 ? kontrast(hex(rgba(b0.farbe)), hex(rgba(m.hg))).toFixed(2) : "");
         const eintrag = p.locator(`${wurzel} .dk-menue__bald`).first();
@@ -186,7 +186,7 @@ export async function ausfuehren() {
 
     // ---------- 6. Mitlaufende Kopfleiste und „Nach oben“ ----------
     g.abschnitt("Mitlaufende Kopfleiste und Knopf „Nach oben“ über der Aktionsleiste (mit Ergebnis aus Testdateien)");
-    for (const schema of ["dunkel", "hell"]) {
+    for (const schema of ["hell"]) {
       for (const [w, h] of [[1920, 950], [390, 844]]) {
         const { ctx, b } = await kontext(browser, basis, schema, { viewport: { width: w, height: h } });
         const p = await ctx.newPage();
@@ -194,8 +194,8 @@ export async function ausfuehren() {
         await p.evaluate(() => document.fonts.ready);
         const wo = `${w}×${h} ${schema}`;
         const start = await kopfZustand(p);
-        g.pruefe(`${wo}: ganz oben sichtbar, mitlaufend (sticky), deckend, kein Knopf „Nach oben“`,
-          start.oben === 0 && !start.versteckt && start.position === "sticky" && rgba(start.hg)[3] === 1 && start.knopf === null, JSON.stringify(start));
+        g.pruefe(`${wo}: ganz oben sichtbar, mitlaufend (sticky), ohne eigene Fläche, kein Knopf „Nach oben“`,
+          start.oben === 0 && !start.versteckt && start.position === "sticky" && rgba(start.hg)[3] === 0 && start.knopf === null, JSON.stringify(start));
         await ergebnisLaden(p);
         // sticky wirkt nur, wenn kein Vorfahr overflow ≠ visible hat und kein Element darüber liegt
         const umfeld = await p.evaluate(() => {
@@ -227,12 +227,12 @@ export async function ausfuehren() {
           runter.knopf && runter.leiste?.attr && runter.knopf.unten <= runter.leiste.oben + 0.5 && runter.mitteKnopf === "nach-oben", JSON.stringify([runter.knopf, runter.leiste, runter.mitteKnopf]));
         await scrollen(p, mitte - 5);
         const hoch = await kopfZustand(p);
-        g.pruefe(`${wo}: nach 5 px Hochscrollen sofort oben sichtbar, deckend (${hoch.hg}), feine Trennlinie`,
-          !hoch.versteckt && Math.abs(hoch.oben) < 0.5 && rgba(hoch.hg)[3] === 1 && hoch.linie !== "none", JSON.stringify(hoch));
+        g.pruefe(`${wo}: nach 5 px Hochscrollen sofort oben sichtbar: schmale Leiste aus hellem Glas (${hoch.hg}), feine Trennlinie`,
+          !hoch.versteckt && Math.abs(hoch.oben) < 0.5 && hoch.hg === "rgba(255, 255, 255, 0.72)" && hoch.linie !== "none", JSON.stringify(hoch));
         g.pruefe(`${wo}: nach dem Hochscrollen kein Layout-Sprung`, (await inhaltLage()) === lage0);
         g.pruefe(`${wo}: nach dem Hochscrollen Knopf weiter über der Aktionsleiste, Kopfleiste und Leiste überlappen nicht`,
           hoch.knopf && hoch.leiste && hoch.knopf.unten <= hoch.leiste.oben + 0.5 && hoch.unten <= hoch.leiste.oben && hoch.mitteKnopf === "nach-oben", JSON.stringify([hoch.knopf, hoch.leiste, hoch.unten]));
-        if (w === 1920 && schema === "dunkel") {
+        if (w === 1920 && schema === "hell") {
           // Bild: Kopfleiste (nach Hochscrollen), Aktionsleiste und darüber der Knopf – ohne Fußzeile im Bild
           const fussOben = await p.evaluate(() => Math.round(document.querySelector("footer").getBoundingClientRect().top + scrollY));
           const ziel = Math.min(mitte, fussOben - h - 40);
@@ -306,7 +306,7 @@ export async function ausfuehren() {
     }
     g.abschnitt("Aktionsleiste: Stapelreihenfolge zu Kopfleiste, Knopf und Vollbild-Menü");
     {
-      const { ctx, b } = await kontext(browser, basis, "dunkel", { viewport: { width: 1280, height: 900 } });
+      const { ctx, b } = await kontext(browser, basis, "hell", { viewport: { width: 1280, height: 900 } });
       const p = await ctx.newPage();
       await p.goto(basis);
       await befundLaden(p);
@@ -325,8 +325,8 @@ export async function ausfuehren() {
         const oben = document.elementFromPoint(innerWidth / 2, y);
         return { kopfUnten: k.bottom, leisteOben: l.top, y, kopfOben: !!oben?.closest(".dk-kopf"), leisteOben2: !!oben?.closest("#aktionsleiste") };
       });
-      g.pruefe("Fenster 1280×160: wo sich Kopfleiste und Aktionsleiste überschneiden, liegt die Kopfleiste oben",
-        eng.kopfUnten > eng.leisteOben && eng.kopfOben && !eng.leisteOben2, JSON.stringify(eng));
+      g.pruefe("Fenster 1280×160: Kopfleiste und Aktionsleiste überschneiden sich nicht – oder die Kopfleiste liegt oben",
+        eng.kopfUnten <= eng.leisteOben || (eng.kopfOben && !eng.leisteOben2), JSON.stringify(eng));
       // Vollbild-Menü (390 px) über Aktionsleiste und Knopf
       await p.setViewportSize({ width: 390, height: 844 });
       await scrollen(p, 1200);
@@ -358,7 +358,7 @@ export async function ausfuehren() {
     }
     {
       // Schwellwert: genau eine Fensterhöhe → noch kein Knopf, ein Pixel mehr → Knopf
-      const { ctx } = await kontext(browser, basis, "dunkel", { viewport: { width: 1280, height: 800 } });
+      const { ctx } = await kontext(browser, basis, "hell", { viewport: { width: 1280, height: 800 } });
       const p = await ctx.newPage();
       await p.goto(basis);
       await ergebnisLaden(p);
@@ -374,7 +374,7 @@ export async function ausfuehren() {
       await ctx.close();
     }
     {
-      const { ctx } = await kontext(browser, basis, "dunkel", { viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" });
+      const { ctx } = await kontext(browser, basis, "hell", { viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" });
       const p = await ctx.newPage();
       await p.goto(basis);
       const t = await p.evaluate(() => getComputedStyle(document.querySelector(".dk-kopf")).transitionDuration);
@@ -382,7 +382,7 @@ export async function ausfuehren() {
       await ctx.close();
     }
     {
-      const { ctx } = await kontext(browser, basis, "dunkel", { viewport: { width: 1280, height: 500 }, javaScriptEnabled: false });
+      const { ctx } = await kontext(browser, basis, "hell", { viewport: { width: 1280, height: 500 }, javaScriptEnabled: false });
       const p = await ctx.newPage();
       await p.goto(basis);
       await p.evaluate(() => window.scrollTo(0, 2000));

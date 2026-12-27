@@ -5,8 +5,7 @@
 //     kein eval / new Function (CSP ohne 'unsafe-inline' / 'unsafe-eval')
 //  3) keine offenen Platzhalter ({{…}}), Lizenzen eingesetzt
 //  4) pdf-lib als eigene, erst bei Bedarf geladene Datei
-//  5) Farbschema: Standard dunkel (ein Block :root:not([data-farbschema="hell"]), kein
-//     prefers-color-scheme), /farbschema.js = Datei aus dem gemeinsamen Modul, vor dem CSS
+//  5) nur helles Erscheinungsbild: kein data-farbschema, kein prefers-color-scheme, kein farbschema.js
 //  6) gemeinsame Kopfleiste eingesetzt (src/gemeinsam/kopf), Kopie passt zur Prüfsumme
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -55,7 +54,7 @@ if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(htmlOhneText)) fehler("index.html: Inli
 if (/<style\b/i.test(htmlOhneText)) fehler("index.html: <style>-Block (CSP style-src 'self')");
 if (/\sstyle\s*=/i.test(htmlOhneText)) fehler("index.html: style-Attribut (CSP style-src 'self')");
 if (/\{\{[\w:]+\}\}/.test(html)) fehler("index.html: offener Platzhalter");
-for (const name of ["fflate", "pdf-lib", "pako", "Inter", "Source Serif 4"]) if (!html.includes(`<b>${name}</b>`)) fehler(`index.html: Lizenz für ${name} fehlt`);
+for (const name of ["fflate", "pdf-lib", "pako", "Inter", "Source Serif 4", "Outfit"]) if (!html.includes(`<b>${name}</b>`)) fehler(`index.html: Lizenz für ${name} fehlt`);
 for (const d of dateien.filter((d) => /\.js$/.test(d))) {
   const s = text(d);
   if (/\beval\s*\(|\bnew\s+Function\s*\(/.test(s)) fehler(`${d}: enthält eval/new Function`);
@@ -76,45 +75,23 @@ for (const d of dateien) if (d.split("/").pop() === ".htaccess") fehler(`${d}: .
 for (const d of dateien) if (/space-?grotesk/i.test(d)) fehler(`${d}: Space-Grotesk-Datei in dist`);
 for (const d of dateien.filter((d) => /\.(html|css|js)$/.test(d))) if (/space.?grotesk/i.test(text(d))) fehler(`${d}: Verweis auf Space Grotesk`);
 for (const s of ["source-serif-4-latin-400-normal", "source-serif-4-latin-600-normal"]) if (!dateien.some((d) => d.startsWith(`assets/${s}`) && d.endsWith(".woff2"))) fehler(`Schrift fehlt in dist/assets: ${s}.woff2`);
-// Farben wie www.dusberger.com: Standard dunkel, unabhängig von der Systemeinstellung. Hell gilt nur bei
-// data-farbschema="hell" (Schalter der gemeinsamen Kopfleiste). Genau ein dunkler Block, kein
-// prefers-color-scheme für Farben, kein eigener Block für [data-farbschema="dunkel"].
+// Nur ein helles Erscheinungsbild (Auftrag 09): keine Dunkel-Regeln, kein prefers-color-scheme,
+// kein farbschema.js; Browserleiste im Seitengrund der Kopfleiste
 const css = dateien.filter((d) => /\.css$/.test(d)).map(text).join("\n");
-const deklarationen = (block) => block.split(";").map((x) => x.trim().replace(/\s+/g, " ")).filter(Boolean).sort();
-const dunkleBloecke = [...css.matchAll(/(?:^|[}\s]):root:not\(\[data-farbschema=["']?hell["']?\]\)\s*\{([^}]*)\}/g)].map((m) => deklarationen(m[1]));
-const eigeneDunkel = dunkleBloecke.filter((a) => a.some((x) => /^--hg:/.test(x)));
-if (!/color-scheme:\s*light\s*[;}]/.test(css)) fehler("CSS: color-scheme: light fehlt (helles Schema)");
-if (/prefers-color-scheme/.test(css)) fehler("CSS: prefers-color-scheme darf das Farbschema nicht bestimmen (Standard ist dunkel)");
-if (/:root\[data-farbschema=["']?dunkel["']?\]/.test(css)) fehler('CSS: eigener Block :root[data-farbschema="dunkel"] ist überflüssig (dunkel ist Standard)');
-if (eigeneDunkel.length !== 1) fehler(`CSS: genau ein dunkler Standardblock :root:not([data-farbschema="hell"]) mit den Seitenfarben erwartet, gefunden ${eigeneDunkel.length}`);
-else {
-  const a = eigeneDunkel[0];
-  if (!a.some((x) => /^color-scheme:\s*dark$/.test(x))) fehler("CSS: dunkler Block ohne color-scheme: dark");
-  for (const [name, wert] of [["--hg", "#071a1b"], ["--flaeche", "#0c2b2d"], ["--text", "#e9efed"]]) if (!a.includes(`${name}:${wert}`) && !a.includes(`${name}: ${wert}`)) fehler(`CSS: dunkler Block ohne ${name}: ${wert}`);
-}
-if (!dunkleBloecke.some((a) => a.some((x) => /^--dk-kopf-hg:/.test(x)))) fehler("CSS: Farben der gemeinsamen Kopfleiste (src/gemeinsam/kopf/kopf.css) fehlen");
-if (!/<meta name="color-scheme" content="light dark">/.test(html)) fehler("index.html: <meta name=\"color-scheme\" content=\"light dark\"> fehlt");
-// Kein Aufblitzen: /farbschema.js liegt im dist und steht im <head> vor dem ersten Stylesheet
-if (!dateien.includes("farbschema.js")) fehler("Pflichtdatei fehlt: farbschema.js");
-else {
-  if (!/localStorage\.getItem\("farbschema"\)/.test(text("farbschema.js")) || !/data-farbschema/.test(text("farbschema.js"))) fehler("farbschema.js: liest die gespeicherte Wahl nicht");
-  const modul = readFileSync("src/gemeinsam/kopf/farbschema.js", "utf8");
-  if (text("farbschema.js").replace(/\r\n/g, "\n") !== modul.replace(/\r\n/g, "\n")) fehler("farbschema.js: weicht von src/gemeinsam/kopf/farbschema.js ab (public/farbschema.js neu kopieren)");
-}
-{
-  const skript = html.indexOf('<script src="/farbschema.js"></script>');
-  const kopfEnde = html.indexOf("</head>");
-  const stil = html.search(/<link[^>]*rel="stylesheet"/);
-  if (skript < 0 || skript > kopfEnde) fehler("index.html: <script src=\"/farbschema.js\"></script> fehlt im <head>");
-  else if (stil >= 0 && skript > stil) fehler("index.html: farbschema.js steht nach dem Stylesheet (Aufblitzen möglich)");
-  if (/<script src="\/farbschema\.js"[^>]*\b(?:type="module"|defer|async)\b/.test(html)) fehler("index.html: farbschema.js muss synchron laufen (kein module/defer/async)");
-}
-// Browserleiste: Farbe des dunklen Standardschemas (der Schalter passt sie an, siehe kopf-verhalten.ts)
-if ((html.match(/<meta name="theme-color"/g) ?? []).length !== 1 || !/<meta name="theme-color" content="#030c0d">/i.test(html)) fehler("index.html: genau ein <meta name=\"theme-color\" content=\"#030c0d\"> erwartet");
+if (!/color-scheme:\s*light\s*[;}]/.test(css)) fehler("CSS: color-scheme: light fehlt");
+if (/color-scheme:\s*dark/.test(css)) fehler("CSS: color-scheme: dark – es gibt keinen Dunkelmodus mehr");
+if (/prefers-color-scheme/.test(css)) fehler("CSS: prefers-color-scheme – es gibt keinen Dunkelmodus mehr");
+if (/data-farbschema/.test(css + html)) fehler("data-farbschema in CSS oder HTML – Hell/Dunkel gibt es nicht mehr");
+if (!/--dk-blau:\s*#1f3a5f/i.test(css)) fehler("CSS: Farben der gemeinsamen Kopfleiste (src/gemeinsam/kopf/kopf.css) fehlen");
+if (!/<meta name="color-scheme" content="light">/.test(html)) fehler("index.html: <meta name=\"color-scheme\" content=\"light\"> fehlt");
+if (dateien.includes("farbschema.js") || /farbschema\.js/.test(html)) fehler("farbschema.js gibt es nicht mehr (public/ und index.html bereinigen)");
+if ((html.match(/<meta name="theme-color"/g) ?? []).length !== 1 || !/<meta name="theme-color" content="#f2f3f2">/i.test(html)) fehler("index.html: genau ein <meta name=\"theme-color\" content=\"#f2f3f2\"> erwartet");
+if (!dateien.some((d) => d.startsWith("assets/outfit-latin-500-normal") && d.endsWith(".woff2"))) fehler("Schrift fehlt in dist/assets: outfit-latin-500-normal.woff2 (Marke der Kopfleiste)");
 // Gemeinsame Kopfleiste: eingesetzt, aktuelles Werkzeug markiert, keine Sprachwahl, Kopie unverändert
 if (!/<header class="dk-kopf"/.test(html) || !/id="werkzeuge-knopf"/.test(html) || !/id="vollmenue"/.test(html)) fehler("index.html: gemeinsame Kopfleiste (src/gemeinsam/kopf) fehlt");
 if (!/<a class="dk-menue__link" href="https:\/\/metadaten\.dusberger\.com" aria-current="page"/.test(html)) fehler("index.html: Metadaten ist im Menü nicht als aktuelles Werkzeug markiert");
-if (/dk-sprachwahl|dk-vollmenue__sprache/.test(html)) fehler("index.html: Sprachwahl in der Kopfleiste (Werkzeuge sind nur deutsch)");
+if (/dk-segment|dk-sprachwahl/.test(html)) fehler("index.html: Sprachwahl in der Kopfleiste (Werkzeuge sind nur deutsch)");
+if (!html.includes('href="https://github.com/TDusberger/metadaten" rel="noopener">Quellcode</a>')) fehler("index.html: „Quellcode“ in der Kopfleiste zeigt nicht auf das eigene Repository");
 if (/class="leiste"|id="farbschema"/.test(html)) fehler("index.html: alte eigene Kopfleiste bzw. eigener Hell/Dunkel-Schalter noch vorhanden");
 for (const f of pruefsummePruefen("src/gemeinsam/kopf")) fehler(`src/gemeinsam/kopf: ${f} (Kopie nicht von Hand ändern – in dusberger-com „npm run kopf-verteilen“)`);
 

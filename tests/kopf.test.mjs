@@ -3,10 +3,10 @@
 //  - Kopfleiste ab 1000 px: Logo, „Werkzeuge ▾“ mit Aufklappmenü aller Kategorien, dieses Werkzeug
 //    als aktuell markiert, „Über mich“/„Kontakt“ als Links auf www.dusberger.com, keine Sprachwahl,
 //    Escape und Klick außerhalb schließen
-//  - unter 1000 px nur Logo und „Menü“; Vollbild-Menü mit Hell/Dunkel, Fokusfalle, Escape
+//  - unter 1000 px nur Logo und „Menü“; helles Vollbild-Menü, Fokusfalle, Escape; kein Hell/Dunkel mehr (Auftrag 09)
 //  - keine CSP-Verstöße, keine externen Anfragen (Links auf dusberger.com werden nur verlinkt)
 // Vorbild: dusberger-com/tests/startseite.test.mjs.
-import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { browserStarten, gruppe, PROJEKT, tmpOrdner } from "./hilfen.mjs";
 import { serverStarten } from "./vercel-server.mjs";
@@ -48,8 +48,8 @@ export async function ausfuehren() {
     const f = pruefsummePruefen(kopie);
     g.pruefe("Gegenprobe: eine geänderte Datei fällt auf", f.includes("kopf.css geändert") && f.includes("Gesamt-Prüfsumme weicht ab"), f.join(", "));
   }
-  const fs = readFileSync(join(PROJEKT, "public", "farbschema.js"), "utf8").replace(/\r\n/g, "\n");
-  g.pruefe("public/farbschema.js ist die Datei aus dem Modul (byte-gleich bis auf Zeilenenden)", fs === readFileSync(join(KOPF, "farbschema.js"), "utf8").replace(/\r\n/g, "\n"));
+  g.pruefe("Kein farbschema.js mehr (Modul und public/): es gibt nur das helle Erscheinungsbild",
+    !existsSync(join(KOPF, "farbschema.js")) && !existsSync(join(PROJEKT, "public", "farbschema.js")) && !existsSync(join(PROJEKT, "web", "public", "farbschema.js")));
 
   const server = await serverStarten();
   const basis = server.url + "/";
@@ -69,17 +69,17 @@ export async function ausfuehren() {
         marke: marke.textContent.replace(/\s+/g, " ").trim(), markeHref: marke.getAttribute("href"),
         logo: !!marke.querySelector("svg circle") && !!marke.querySelector("svg path"),
         nav: [...kopf.querySelectorAll(".dk-kopf__nav > a, .dk-kopf__nav > button")].filter(sichtbar).map((e) => [e.textContent.trim(), e.getAttribute("href")]),
-        sprache: document.querySelectorAll(".dk-sprachwahl, .dk-vollmenue__sprache, [hreflang]").length,
-        schalter: [...kopf.querySelectorAll("[data-farbschema-wahl]")].filter(sichtbar).map((e) => e.getAttribute("aria-label")),
+        sprache: document.querySelectorAll(".dk-segment, .dk-sprachwahl, [hreflang]").length,
+        schalter: document.querySelectorAll("[data-farbschema-wahl]").length, farbschema: document.documentElement.getAttribute("data-farbschema"),
         menueKnopf: sichtbar(document.getElementById("menue-knopf")),
         h1: document.querySelector("main h1")?.textContent.trim(),
       };
     });
-    g.pruefe("Sprung-Link vor der Kopfleiste; Logo „Schlüsselloch“ mit „Dusberger · Werkzeuge“, Link auf https://www.dusberger.com/",
-      k.vorHeader === "springen" && k.marke === "Dusberger · Werkzeuge" && k.markeHref === START && k.logo, JSON.stringify(k));
-    g.pruefe("Navigation: „Werkzeuge“ (Knopf), „Über mich“ → https://www.dusberger.com/#ueber, „Kontakt“ → …/#kontakt; Hell/Dunkel; kein „Menü“-Knopf",
-      JSON.stringify(k.nav) === JSON.stringify([["Werkzeuge", null], ["Über mich", START + "#ueber"], ["Kontakt", START + "#kontakt"]]) &&
-        JSON.stringify(k.schalter) === JSON.stringify(["Dunkel", "Hell"]) && !k.menueKnopf, JSON.stringify(k));
+    g.pruefe("Sprung-Link vor der Kopfleiste; Logo „Schlüsselloch“ mit „Dusberger · Tools“, Link auf https://www.dusberger.com/",
+      k.vorHeader === "springen" && k.marke === "Dusberger · Tools" && k.markeHref === START && k.logo, JSON.stringify(k));
+    g.pruefe("Navigation: „Werkzeuge“ (Knopf), „Quellcode“ → eigenes Repository, „Über mich“ → https://www.dusberger.com/#ueber, „Kontakt“ → …/#kontakt; kein Hell/Dunkel; kein „Menü“-Knopf",
+      JSON.stringify(k.nav) === JSON.stringify([["Werkzeuge", null], ["Quellcode", "https://github.com/TDusberger/metadaten"], ["Über mich", START + "#ueber"], ["Kontakt", START + "#kontakt"]]) &&
+        k.schalter === 0 && k.farbschema === null && !k.menueKnopf, JSON.stringify(k));
     g.pruefe("Keine Sprachwahl (Werkzeuge sind nur deutsch); Werkzeugname als Überschrift im Inhalt", k.sprache === 0 && !!k.h1, JSON.stringify(k));
 
     const auf = () => p.evaluate(() => ({ expanded: document.getElementById("werkzeuge-knopf").getAttribute("aria-expanded"), hidden: document.getElementById("werkzeuge-menue").hidden,
@@ -137,19 +137,14 @@ export async function ausfuehren() {
       haupt: [...d.querySelectorAll(".dk-vollmenue__haupt a")].map((a) => [a.textContent, a.getAttribute("href")]),
       kategorien: d.querySelectorAll(".dk-menue__kategorie").length,
       aktuell: [...d.querySelectorAll('[aria-current="page"]')].map((a) => a.getAttribute("href")),
-      schema: [...d.querySelectorAll("[data-farbschema-wahl]")].filter((x) => x.getClientRects().length).map((x) => x.dataset.farbschemaWahl),
-      sprache: d.querySelectorAll(".dk-vollmenue__sprache").length }));
+      schema: d.querySelectorAll("[data-farbschema-wahl]").length, hg: getComputedStyle(d).backgroundColor,
+      sprache: d.querySelectorAll(".dk-segment").length }));
     g.pruefe("„Menü“ öffnet das Vollbild-Menü (role=dialog, aria-modal), Fokus auf „Schließen“, Seite scrollt nicht mit",
       m.expanded === "true" && !m.hidden && m.fokus === "Schließen" && m.scroll === "hidden" && dialog.rolle === "dialog" && dialog.modal === "true" && dialog.voll, JSON.stringify({ m, dialog }));
-    g.pruefe("Vollbild-Menü: Start, Werkzeuge, Über mich, Kontakt auf www.dusberger.com, 6 Kategorien, dieses Werkzeug aktuell, Hell/Dunkel, keine Sprachwahl",
-      JSON.stringify(dialog.haupt) === JSON.stringify([["Start", START], ["Werkzeuge", START + "#werkzeuge"], ["Über mich", START + "#ueber"], ["Kontakt", START + "#kontakt"]]) &&
-        dialog.kategorien === 6 && JSON.stringify(dialog.aktuell) === JSON.stringify([APP_URL]) && JSON.stringify(dialog.schema) === JSON.stringify(["dunkel", "hell"]) && dialog.sprache === 0,
+    g.pruefe("Vollbild-Menü (hell): Start, Werkzeuge, Quellcode, Über mich, Kontakt, 6 Kategorien, dieses Werkzeug aktuell, kein Hell/Dunkel, keine Sprachwahl",
+      JSON.stringify(dialog.haupt) === JSON.stringify([["Start", START], ["Werkzeuge", START + "#werkzeuge"], ["Quellcode", "https://github.com/TDusberger/metadaten"], ["Über mich", START + "#ueber"], ["Kontakt", START + "#kontakt"]]) &&
+        dialog.kategorien === 6 && JSON.stringify(dialog.aktuell) === JSON.stringify([APP_URL]) && dialog.schema === 0 && dialog.sprache === 0 && dialog.hg === "rgb(242, 243, 242)",
       JSON.stringify(dialog));
-    await p.click('#vollmenue [data-farbschema-wahl="hell"]');
-    const imMenue = await p.evaluate(() => [document.documentElement.dataset.farbschema, localStorage.getItem("farbschema"), document.querySelector('#vollmenue [data-farbschema-wahl="hell"]').getAttribute("aria-pressed")]);
-    g.pruefe("Hell/Dunkel im Vollbild-Menü schaltet und speichert", JSON.stringify(imMenue) === JSON.stringify(["hell", "hell", "true"]), JSON.stringify(imMenue));
-    await p.click('#vollmenue [data-farbschema-wahl="dunkel"]');
-    await p.evaluate(() => localStorage.removeItem("farbschema"));
     await p.focus("#vollmenue [data-menue-zu]");
     const folge = [];
     for (let i = 0; i < 40; i++) { await p.keyboard.press("Tab"); folge.push(await p.evaluate(() => !!document.activeElement?.closest("#vollmenue"))); }
@@ -162,8 +157,8 @@ export async function ausfuehren() {
     g.abschnitt("Sicherheit");
     const probleme = await b.probleme(p);
     g.pruefe("Keine CSP-Verstöße, Konsolenfehler oder externen Anfragen (Links auf dusberger.com werden nicht geladen)", !probleme.length, probleme.join(" | "));
-    g.pruefe("Server sah nur GET auf /, /farbschema.js, /assets/… und /favicon.svg",
-      server.protokoll.every((a) => a.methode === "GET" && a.status === 200 && (a.pfad === "/" || a.pfad === "/farbschema.js" || a.pfad.startsWith("/assets/") || a.pfad === "/favicon.svg")),
+    g.pruefe("Server sah nur GET auf /, /assets/… und /favicon.svg (kein farbschema.js mehr)",
+      server.protokoll.every((a) => a.methode === "GET" && a.status === 200 && (a.pfad === "/" || a.pfad.startsWith("/assets/") || a.pfad === "/favicon.svg")),
       JSON.stringify(server.protokoll.filter((a) => a.status !== 200)));
     await ctx.close();
   } finally {

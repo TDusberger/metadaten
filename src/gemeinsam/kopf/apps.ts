@@ -1,13 +1,13 @@
 // Kategorien und Werkzeuge – eine Quelle für Startseite (Karten, Menüs) und die Kopfleiste aller
 // Werkzeuge. Teil des Moduls gemeinsam/kopf (siehe LIESMICH.md).
 //
-// - status: "live"    = verfügbar: Karte mit Link in ihrer Kategorie und Link im Menü,
-//           "bald"    = angekündigt: auf der Startseite in der Zeile „Bald: …“ unter den fertigen
-//                       Werkzeugen der Kategorie, im Menü als „Name · Bald“ – ohne Link (url wird
+// - status: "live"    = verfügbar: Link „Name … Öffnen →“ in ihrer Kategorie und Link im Menü,
+//           "bald"    = angekündigt: auf der Startseite in ihrer Kategorie als graue Zeile „Name … In Arbeit“
+//                       unter den fertigen, im Menü mit Etikett „In Arbeit“ – ohne Link (url wird
 //                       nicht verwendet),
 //           "geplant" = bleibt hier stehen, erscheint aber nirgends.
-// - kategorie: eine der KATEGORIEN. Auf der Seite erscheinen nur Kategorien mit mindestens einem
-//   Werkzeug "live"; im Menü erscheinen alle Kategorien.
+// - kategorie: eine der KATEGORIEN. Auf der Startseite erscheinen alle Kategorien mit mindestens
+//   einem sichtbaren Werkzeug ("live" oder "bald"); im Menü erscheinen alle Kategorien.
 // - url: volle https-Adresse des Werkzeugs (eigenes Vercel-Projekt auf eigener Subdomain). Noch
 //   unbekannte Adressen: PLATZHALTER_URL – ein live-Werkzeug mit Platzhalter bricht den Build ab
 //   (scripts/check-build.mjs).
@@ -183,9 +183,9 @@ export function kategorienMitApps(apps: readonly App[] = APPS): KategorieMitApps
   }));
 }
 
-/** Kategorien für die Seite: nur solche mit mindestens einem fertigen Werkzeug. */
+/** Kategorien für die Startseite: alle mit mindestens einem sichtbaren Werkzeug (fertig oder in Arbeit). */
 export function kategorienSeite(apps: readonly App[] = APPS): KategorieMitApps[] {
-  return kategorienMitApps(apps).filter((k) => k.live.length > 0);
+  return kategorienMitApps(apps).filter((k) => k.live.length + k.bald.length > 0);
 }
 
 /** Öffentliches Repository eines Werkzeugs; Fehler, wenn keins eingetragen ist (Build bricht ab). */

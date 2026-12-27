@@ -7,23 +7,26 @@ export const SPRACHEN: readonly Sprache[] = ["de", "en"];
 /** Öffentliche Adresse der Startseite (ohne Schrägstrich am Ende). */
 export const STARTSEITE_URL = "https://www.dusberger.com";
 
+/** Konto mit allen öffentlichen Repositories – Ziel von „Quellcode“ in der Kopfleiste der Startseite. */
+export const GITHUB_KONTO = "https://github.com/TDusberger";
+
 export const KOPF_TEXTE = {
   de: {
-    /** Schriftzug in der Kopfleiste neben dem Logo. */
-    marke: "Dusberger · Werkzeuge",
+    /** Schriftzug in der Kopfleiste neben dem Logo (DE und EN gleich). */
+    marke: "Dusberger · Tools",
     logo: "Logo: Schlüsselloch",
     hauptnavigation: "Hauptnavigation",
     sprache: "Sprache",
-    darstellung: "Darstellung",
-    dunkel: "Dunkel",
-    hell: "Hell",
     menue: "Menü",
     schliessen: "Schließen",
     start: "Start",
     werkzeuge: "Werkzeuge",
+    /** Menüpunkt „Quellcode“ (Startseite: GitHub-Konto; Werkzeug: eigenes Repository). */
+    quellcodeKurz: "Quellcode",
     ueber: "Über mich",
     kontaktKurz: "Kontakt",
-    bald: "Bald",
+    /** Angekündigte Werkzeuge (Menü und Startseite). */
+    bald: "In Arbeit",
     nachOben: "Nach oben",
     /** Link in der Fußzeile der Werkzeuge auf ihr öffentliches Repository. */
     quellcode: "Quellcode (MIT)",
@@ -31,7 +34,6 @@ export const KOPF_TEXTE = {
     aktuell: "geöffnet",
     /** Etikett an jedem Werkzeug (nur englische Fassung). */
     nurDeutsch: "",
-    andereSprache: "English",
     lokal: "Alle Werkzeuge laufen lokal im Browser.",
   },
   en: {
@@ -39,21 +41,18 @@ export const KOPF_TEXTE = {
     logo: "Logo: keyhole",
     hauptnavigation: "Main navigation",
     sprache: "Language",
-    darstellung: "Appearance",
-    dunkel: "Dark",
-    hell: "Light",
     menue: "Menu",
     schliessen: "Close",
     start: "Home",
     werkzeuge: "Tools",
+    quellcodeKurz: "Source code",
     ueber: "About me",
     kontaktKurz: "Contact",
-    bald: "Coming soon",
+    bald: "In progress",
     nachOben: "Back to top",
     quellcode: "Source code (MIT)",
     aktuell: "open",
     nurDeutsch: "German only",
-    andereSprache: "Deutsch",
     lokal: "All tools run locally in your browser.",
   },
 } as const;

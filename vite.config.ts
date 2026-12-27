@@ -19,6 +19,7 @@ export const LIZENZEN = [
 const SCHRIFTEN = [
   { name: "Inter", datei: "src/fonts/OFL-Inter.txt" },
   { name: "Source Serif 4", datei: "src/fonts/OFL-Source-Serif-4.txt" },
+  { name: "Outfit", datei: "src/fonts/OFL-Outfit.txt" },
 ];
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[z]!);
