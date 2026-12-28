@@ -2,7 +2,7 @@
 
 Eine Quelle für die Kopfleiste von www.dusberger.com und allen Werkzeugen: Logo „Schlüsselloch“
 (weiß auf Schieferblau), Marke „Dusberger · Tools“ (DE und EN gleich), dann **Werkzeuge ▾**
-(Aufklappmenü aller Kategorien), **Quellcode**, **Über mich**, **Kontakt** (umrandeter Knopf) und –
+(Aufklappmenü aller Kategorien mit sichtbaren Werkzeugen), **Quellcode**, **Über mich**, **Kontakt** (umrandeter Knopf) und –
 nur auf der Startseite – die Sprachwahl **DE | EN** als Segment. Unter 1000 px ein helles
 Vollbild-Menü mit denselben Punkten (inkl. Sprachwahl). Dazu die Werkzeug-Daten (`apps.ts`) und –
 seit Auftrag 13 – **Fußzeile und Seitenrahmen der Werkzeuge** (gleiche Breite, gleicher Seitentitel).
@@ -26,7 +26,7 @@ In den Werkzeugen danach `npm test` und committen.
 
 | Datei | Inhalt |
 |---|---|
-| `apps.ts` | Kategorien und Werkzeuge (Name, Kurzbeschreibung DE/EN, Adresse, Status, bei quelloffenen Werkzeugen `quellcode` = öffentliches Repository) |
+| `apps.ts` | Kategorien und Werkzeuge (Name, Kurzbeschreibung DE/EN, Adresse, Status – `intern` erscheint nirgends –, bei quelloffenen Werkzeugen `quellcode` = öffentliches Repository) |
 | `texte.ts` | Texte der Kopfleiste (DE/EN), Adresse der Startseite, GitHub-Konto |
 | `kopf.ts` | `kopfHtml(optionen)` – fertiges HTML, beim Build erzeugt (Node oder Vite); `fussHtml(optionen)` – Fußzeile der Werkzeuge; `THEMA_FARBE` für `<meta name="theme-color">` |
 | `kopf.css` | Gestaltung; alle Klassen und Variablen mit `dk-` |

@@ -5,9 +5,12 @@
 //           "bald"    = angekündigt: auf der Startseite in ihrer Kategorie als graue Zeile „Name … In Arbeit“
 //                       unter den fertigen, im Menü mit Etikett „In Arbeit“ – ohne Link (url wird
 //                       nicht verwendet),
-//           "geplant" = bleibt hier stehen, erscheint aber nirgends.
-// - kategorie: eine der KATEGORIEN. Auf der Startseite erscheinen alle Kategorien mit mindestens
-//   einem sichtbaren Werkzeug ("live" oder "bald"); im Menü erscheinen alle Kategorien.
+//           "geplant" = bleibt hier stehen, erscheint aber nirgends,
+//           "intern"  = interne App, nicht öffentlich: ohne Kategorie, erscheint nirgends (nicht auf der
+//                       Startseite, nicht im Menü, in keinem Zähler).
+// - kategorie: eine der KATEGORIEN (bei "intern" entfällt sie). Startseite und Menü zeigen die
+//   Kategorien in der Reihenfolge von KATEGORIEN, aber nur solche mit mindestens einem sichtbaren
+//   Werkzeug ("live" oder "bald"); leere Kategorien erscheinen nirgends.
 // - url: volle https-Adresse des Werkzeugs (eigenes Vercel-Projekt auf eigener Subdomain). Noch
 //   unbekannte Adressen: PLATZHALTER_URL – ein live-Werkzeug mit Platzhalter bricht den Build ab
 //   (scripts/check-build.mjs).
@@ -17,32 +20,43 @@
 //   nur auf Deutsch; die englische Seite zeigt dazu das Etikett „German only“.
 import type { Sprache } from "./texte.ts";
 
-export type AppStatus = "live" | "bald" | "geplant";
+export type AppStatus = "live" | "bald" | "geplant" | "intern";
 
 export const KATEGORIEN = [
   { id: "dokumente", name: { de: "Dokumente & PDF", en: "Documents & PDF" }, text: { de: "Umwandeln, unterschreiben, erfassen", en: "Convert, sign and scan" } },
   { id: "datenschutz", name: { de: "Datenschutz", en: "Privacy" }, text: { de: "Prüfen, bevor Sie etwas weitergeben", en: "Check before you share" } },
-  { id: "ki", name: { de: "KI", en: "AI" }, text: { de: "Mit KI arbeiten, nachvollziehbar", en: "Working with AI, transparently" } },
   { id: "video", name: { de: "Bildschirm & Video", en: "Screen & video" }, text: { de: "Aufnehmen und kürzen", en: "Record and trim" } },
+  { id: "ki", name: { de: "KI", en: "AI" }, text: { de: "Mit KI arbeiten, nachvollziehbar", en: "Working with AI, transparently" } },
   { id: "text", name: { de: "Text & Daten", en: "Text & data" }, text: { de: "Vergleichen und reparieren", en: "Compare and repair" } },
-  { id: "it", name: { de: "IT am Arbeitsplatz", en: "Workplace IT" }, text: { de: "Für Windows", en: "For Windows" } },
 ] as const;
 
 export type KategorieId = (typeof KATEGORIEN)[number]["id"];
 export type Kategorie = (typeof KATEGORIEN)[number];
 
-export interface App {
+interface AppBasis {
   id: string;
-  kategorie: KategorieId;
   name: string;
   /** Ein kurzer Satz unter dem Namen (Karte und Aufklappmenü); höchstens zwei Zeilen auf der Karte. */
   kurzbeschreibung: string;
   en: { name: string; kurzbeschreibung: string };
   url: string;
-  status: AppStatus;
   /** Öffentliches Repository des Werkzeugs (MIT-Lizenz), z. B. https://github.com/TDusberger/metadaten. */
   quellcode?: string;
 }
+
+/** Öffentliches Werkzeug: gehört zu einer Kategorie. */
+export interface OeffentlicheApp extends AppBasis {
+  status: Exclude<AppStatus, "intern">;
+  kategorie: KategorieId;
+}
+
+/** Interne App (nicht öffentlich): ohne Kategorie, erscheint nirgends. */
+export interface InterneApp extends AppBasis {
+  status: "intern";
+  kategorie?: undefined;
+}
+
+export type App = OeffentlicheApp | InterneApp;
 
 /** Markiert eine noch nicht festgelegte Adresse. */
 export const PLATZHALTER_URL = "https://PLATZHALTER-adresse-folgt.dusberger.com";
@@ -146,13 +160,13 @@ export const APPS: App[] = [
     status: "bald",
   },
   {
+    // interne App, nicht öffentlich (Name der Einrichtung bewusst nicht genannt: die Werkzeuge sind öffentlich, ihre Build-Prüfung sperrt interne Begriffe)
     id: "printer-finder",
-    kategorie: "it",
     name: "Printer Finder",
     kurzbeschreibung: "Netzwerkdrucker finden und verbinden.",
     en: { name: "Printer Finder", kurzbeschreibung: "Find and connect network printers." },
     url: PLATZHALTER_URL,
-    status: "bald",
+    status: "intern",
   },
 ];
 
@@ -177,18 +191,21 @@ export interface KategorieMitApps {
   bald: App[];
 }
 
-/** Alle Kategorien mit ihren sichtbaren Werkzeugen, in der Reihenfolge von KATEGORIEN. */
+/**
+ * Kategorien mit ihren sichtbaren Werkzeugen, in der Reihenfolge von KATEGORIEN – für Startseite und
+ * Menü gleich. Leere Kategorien (kein Werkzeug "live" oder "bald") fallen weg.
+ */
 export function kategorienMitApps(apps: readonly App[] = APPS): KategorieMitApps[] {
   return KATEGORIEN.map((k) => ({
     kategorie: k,
     live: liveApps(apps).filter((a) => a.kategorie === k.id),
     bald: baldApps(apps).filter((a) => a.kategorie === k.id),
-  }));
+  })).filter((k) => k.live.length + k.bald.length > 0);
 }
 
-/** Kategorien für die Startseite: alle mit mindestens einem sichtbaren Werkzeug (fertig oder in Arbeit). */
+/** Kategorien für die Startseite – dieselben wie im Menü (siehe kategorienMitApps). */
 export function kategorienSeite(apps: readonly App[] = APPS): KategorieMitApps[] {
-  return kategorienMitApps(apps).filter((k) => k.live.length + k.bald.length > 0);
+  return kategorienMitApps(apps);
 }
 
 /** Öffentliches Repository eines Werkzeugs; Fehler, wenn keins eingetragen ist (Build bricht ab). */

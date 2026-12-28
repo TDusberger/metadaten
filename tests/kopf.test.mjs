@@ -11,7 +11,10 @@ import { join } from "node:path";
 import { browserStarten, gruppe, PROJEKT, tmpOrdner } from "./hilfen.mjs";
 import { serverStarten } from "./vercel-server.mjs";
 import { pruefsummePruefen } from "../src/gemeinsam/kopf/pruefsumme.mjs";
-import { KATEGORIEN, liveApps } from "../src/gemeinsam/kopf/apps.ts";
+import { kategorienMitApps, liveApps } from "../src/gemeinsam/kopf/apps.ts";
+
+/** Kategorien mit sichtbaren Werkzeugen in der Reihenfolge aus apps.ts (leere entfallen) */
+const KATEGORIEN = kategorienMitApps().map((k) => k.kategorie.name.de);
 
 const APP_ID = "metadaten";
 const APP_URL = "https://metadaten.dusberger.com";
@@ -98,8 +101,8 @@ export async function ausfuehren() {
         sichtbar: r.width > 0 && r.height > 0 && r.top >= 0,
       };
     });
-    g.pruefe("Klick auf „Werkzeuge“ öffnet das Aufklappmenü mit allen 6 Kategorien", z.expanded === "true" && !z.hidden && menue.sichtbar &&
-      JSON.stringify(menue.kategorien) === JSON.stringify(KATEGORIEN.map((x) => x.name.de)), JSON.stringify({ z, menue }));
+    g.pruefe(`Klick auf „Werkzeuge“ öffnet das Aufklappmenü mit allen Kategorien in der Reihenfolge aus apps.ts (${KATEGORIEN.length}, ohne leere)`, z.expanded === "true" && !z.hidden && menue.sichtbar &&
+      JSON.stringify(menue.kategorien) === JSON.stringify(KATEGORIEN) && JSON.stringify(KATEGORIEN) === '["Dokumente & PDF","Datenschutz","Bildschirm & Video","KI","Text & Daten"]', JSON.stringify({ z, menue }));
     g.pruefe("Im Menü alle fertigen Werkzeuge verlinkt", JSON.stringify([...menue.links].sort()) === JSON.stringify(liveApps().map((a) => a.url).sort()), JSON.stringify(menue.links));
     g.pruefe(`Dieses Werkzeug (${APP_ID}) ist als aktuell markiert (aria-current="page", Etikett „geöffnet“)`,
       JSON.stringify(menue.aktuell) === JSON.stringify([[APP_URL, "geöffnet"]]), JSON.stringify(menue.aktuell));
@@ -141,9 +144,9 @@ export async function ausfuehren() {
       sprache: d.querySelectorAll(".dk-segment").length }));
     g.pruefe("„Menü“ öffnet das Vollbild-Menü (role=dialog, aria-modal), Fokus auf „Schließen“, Seite scrollt nicht mit",
       m.expanded === "true" && !m.hidden && m.fokus === "Schließen" && m.scroll === "hidden" && dialog.rolle === "dialog" && dialog.modal === "true" && dialog.voll, JSON.stringify({ m, dialog }));
-    g.pruefe("Vollbild-Menü (hell): Start, Werkzeuge, Quellcode, Über mich, Kontakt, 6 Kategorien, dieses Werkzeug aktuell, kein Hell/Dunkel, keine Sprachwahl",
+    g.pruefe(`Vollbild-Menü (hell): Start, Werkzeuge, Quellcode, Über mich, Kontakt, alle Kategorien (${KATEGORIEN.length}), dieses Werkzeug aktuell, kein Hell/Dunkel, keine Sprachwahl`,
       JSON.stringify(dialog.haupt) === JSON.stringify([["Start", START], ["Werkzeuge", START + "#werkzeuge"], ["Quellcode", "https://github.com/TDusberger/metadaten"], ["Über mich", START + "#ueber"], ["Kontakt", START + "#kontakt"]]) &&
-        dialog.kategorien === 6 && JSON.stringify(dialog.aktuell) === JSON.stringify([APP_URL]) && dialog.schema === 0 && dialog.sprache === 0 && dialog.hg === "rgb(242, 243, 242)",
+        dialog.kategorien === KATEGORIEN.length && JSON.stringify(dialog.aktuell) === JSON.stringify([APP_URL]) && dialog.schema === 0 && dialog.sprache === 0 && dialog.hg === "rgb(242, 243, 242)",
       JSON.stringify(dialog));
     await p.focus("#vollmenue [data-menue-zu]");
     const folge = [];
