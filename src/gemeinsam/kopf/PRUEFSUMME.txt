@@ -1,10 +1,10 @@
 # Prüfsumme des Moduls gemeinsam/kopf (Quelle: dusberger-com, `npm run kopf-verteilen`).
 # Nicht von Hand ändern. SHA-256 über den Inhalt mit LF-Zeilenenden.
-6a95f57a0e63b2c97c42dbd750d2e408bf0088adaa73c298744c2fe9ba589946  LIESMICH.md
-02b3c431cc80ce30cfe56e5c6ae73224e2f7afa48e6176b3a0a68e64cd7aa3cb  apps.ts
+5ab17662aa9650aae13e49e4ef1daf1a71969bbfef5329dfc4f9e70555e23314  LIESMICH.md
+bb15908cd7f6567894e99f07d74b1c7eb8adcd8e5722e9af0809504f8d373a02  apps.ts
 77da2115e8b8401314874be46edcb4ebe24efa2f560e577af8371e9e105955e2  kopf-verhalten.ts
 ab9d925dd748cefebf47c88ef7efe2e80351ab97bfc832e9ad9a231808b52308  kopf.css
 e35824843251272c5ea7a022259408d375b229a58b7ecc4b1cf7ec9b57d35bb1  kopf.ts
 418ad173039c66b9251a38384f4c63709100c4d89faf1d6aafd18a069396af2f  pruefsumme.mjs
 2279ea288f0ebf5f66e55f2f9e4437641508f72dddec5f44fa6ff7e046d72ee0  texte.ts
-469504a43bf65c64681e483420de410fd4b4f89b4e65968749e5abd792c1106f  GESAMT
+84ffda24aaec56653b454112e055e385e6a4ddb2010d356d8095e529ed01e9f6  GESAMT

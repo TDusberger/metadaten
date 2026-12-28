@@ -19,7 +19,7 @@ npm run kopf-verteilen
 ```
 
 Das kopiert den Ordner nach `src/gemeinsam/kopf/` in metadaten, ki-spuren, pdf-zu-bild,
-screen-recorder, pdf-ausfuellen und anonymitaets-check (Ordner nebeneinander unter demselben Elternordner), entfernt dort Dateien, die es in
+screen-recorder, pdf-ausfuellen, anonymitaets-check und video-kuerzen (Ordner nebeneinander unter demselben Elternordner), entfernt dort Dateien, die es in
 der Quelle nicht mehr gibt, und schreibt `PRUEFSUMME.txt`. Jedes Werkzeug prüft in `npm test`, dass
 seine Kopie zur Prüfsumme passt; die Startseite prüft, dass alle Kopien gleich der Quelle sind.
 In den Werkzeugen danach `npm test` und committen.
