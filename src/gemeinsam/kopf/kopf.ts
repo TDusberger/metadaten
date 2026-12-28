@@ -80,6 +80,17 @@ function markeHtml(marke: string): string {
   return `${esc(marke.slice(0, i))}<span class="dk-marke__zusatz">${esc(marke.slice(i))}</span>`;
 }
 
+/**
+ * Name mit nachgestelltem Pfeil „→“: Das letzte Wort und der Pfeil stehen mit geschütztem Leerzeichen in einem
+ * nicht umbrechenden Element, damit der Pfeil nie allein in die nächste Zeile rutscht (z. B. „PDF ausfüllen &
+ * unterschreiben →“). Etiketten danach („geöffnet“, „German only“) bleiben eigenständig und dürfen umbrechen.
+ */
+export function nameMitPfeilHtml(name: string): string {
+  const i = name.lastIndexOf(" ");
+  const vorn = i < 0 ? "" : name.slice(0, i + 1), letztes = name.slice(i + 1);
+  return `${esc(vorn)}<span class="dk-zusammen">${esc(letztes)}\u00a0→</span>`;
+}
+
 /** Einträge einer Kategorie für Aufklapp- und Vollbild-Menü (alle Kategorien, auch ohne fertiges Werkzeug). */
 function kategorieHtml(k: KategorieMitApps, o: KopfOptionen, mitText: boolean): string {
   const x = KOPF_TEXTE[o.sprache];
@@ -91,7 +102,7 @@ function kategorieHtml(k: KategorieMitApps, o: KopfOptionen, mitText: boolean): 
     const kurz = mitText ? `<span class="dk-menue__kurz">${esc(t.kurzbeschreibung)}</span>` : "";
     return (
       `<li><a class="dk-menue__link" href="${esc(a.url)}"${o.sprache === "en" ? ' hreflang="de"' : ""}${istAktuell ? ' aria-current="page"' : ""} data-menue-link>` +
-      `<span class="dk-menue__name">${esc(t.name)} →${etikett}${markierung}</span>${kurz}</a></li>`
+      `<span class="dk-menue__name">${nameMitPfeilHtml(t.name)}${etikett}${markierung}</span>${kurz}</a></li>`
     );
   });
   const bald = k.bald.map(

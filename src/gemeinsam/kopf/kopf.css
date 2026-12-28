@@ -215,6 +215,7 @@ html.js .dk-kopf--start.dk-kopf--abgesetzt .dk-kopf__innen { padding-top: 8px; p
 .dk-menue__link:hover .dk-menue__name { text-decoration: underline; text-underline-offset: 0.2em; }
 .dk-menue__link[aria-current="page"] { background: var(--dk-flaeche); box-shadow: inset 3px 0 0 var(--dk-blau); }
 .dk-menue__name { font-size: 17px; font-weight: 500; }
+.dk-zusammen { white-space: nowrap; } /* letztes Wort + Pfeil (nameMitPfeilHtml) */
 .dk-menue__kurz { font-size: 14px; line-height: 1.45; color: var(--dk-neben); }
 .dk-menue__etikett,
 .dk-menue__aktuell { margin-left: 6px; padding: 1px 8px; border: 1px solid var(--dk-flaeche-2); border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--dk-neben); white-space: nowrap; }
